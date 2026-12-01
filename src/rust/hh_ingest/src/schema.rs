@@ -201,4 +201,16 @@ CREATE TABLE IF NOT EXISTS coach_goal (
     goal       TEXT NOT NULL,
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
+
+CREATE TABLE IF NOT EXISTS challenges (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    metric        TEXT    NOT NULL CHECK (metric IN ('cev_cumulative', 'result_eur', 'ev_eur')),
+    target        REAL    NOT NULL CHECK (target > 0),
+    duration_days INTEGER NOT NULL CHECK (duration_days BETWEEN 1 AND 3650),
+    started_at    TEXT    NOT NULL,
+    ends_at       TEXT    NOT NULL,
+    created_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_challenges_created ON challenges(created_at DESC);
 "#;

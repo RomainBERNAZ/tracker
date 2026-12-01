@@ -6,6 +6,9 @@ use hh_ingest::{db, import_history_file_with_conn, ImportProgress, ImportResult,
 use hh_ingest::bankroll::{self, BankrollSettings, BankrollSnapshot, MovementKind};
 use rusqlite::Connection;
 use session_read_model::{final_hands, hitting_board, short_stack};
+use session_read_model::challenges::{
+	create_challenge, list_challenges, Challenge, ChallengeMetric,
+};
 use session_read_model::stacks::{get_stack_stats, StackStatsSnapshot};
 use session_read_model::hand_reviews::{
 	get_coach_goal, get_hand_review, list_hand_reviews, save_coach_goal, save_hand_review,
@@ -459,6 +462,25 @@ pub mod commands {
 	}
 
 	#[tauri::command]
+	pub async fn list_challenges_cmd(
+		state: tauri::State<'_, AppState>,
+	) -> Result<Vec<Challenge>, String> {
+		let conn = state.db.lock().map_err(|e| e.to_string())?;
+		list_challenges(&conn)
+	}
+
+	#[tauri::command]
+	pub async fn create_challenge_cmd(
+		metric: ChallengeMetric,
+		target: f64,
+		duration_days: i64,
+		state: tauri::State<'_, AppState>,
+	) -> Result<i64, String> {
+		let conn = state.db.lock().map_err(|e| e.to_string())?;
+		create_challenge(&conn, metric, target, duration_days)
+	}
+
+	#[tauri::command]
 	pub async fn get_stats(state: tauri::State<'_, AppState>) -> Result<SessionStats, String> {
 		let conn = state.db.lock().map_err(|e| e.to_string())?;
 		get_session_stats(&conn).map_err(|e| e.to_string())
@@ -633,6 +655,8 @@ pub fn run() {
 			commands::list_hand_reviews_cmd,
 			commands::get_coach_goal_cmd,
 			commands::save_coach_goal_cmd,
+			commands::list_challenges_cmd,
+			commands::create_challenge_cmd,
 			commands::get_stats,
 			commands::get_chip_summary_cmd,
 			commands::get_chip_evolution_cmd,

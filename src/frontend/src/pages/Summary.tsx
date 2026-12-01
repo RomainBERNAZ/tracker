@@ -18,6 +18,7 @@ import type {
 } from '../api'
 import { CumulativeChart } from '../components/CumulativeChart'
 import { endLabel } from '../components/EndLabel'
+import ChallengePanel from '../components/ChallengePanel'
 import { filterChipHands, restrictPositionsToFormat, summarizeChips } from './summaryChips'
 import type { HeroPosition } from './summaryChips'
 import { TournamentFilters } from '../components/TournamentFilters'
@@ -1284,6 +1285,8 @@ export default memo(function Summary() {
         </div>
         <TournamentFilters tournaments={tournaments} value={filter} onChange={setFilter} showPeriod={activeTab !== 'coach'} />
       </div>
+
+      <ChallengePanel />
 
       {/* Tab Navigation */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 24, borderBottom: '1px solid rgba(255,255,255,0.1)' }}>

@@ -328,6 +328,21 @@ export interface HandReviewEntry extends HandReview {
   hero_cards: string | null
 }
 
+export type ChallengeMetric = 'cev_cumulative' | 'result_eur' | 'ev_eur'
+
+export interface Challenge {
+  id: number
+  metric: ChallengeMetric
+  target: number
+  duration_days: number
+  started_at: string
+  ends_at: string
+  created_at: string
+  current_value: number | null
+  tournament_count: number
+  adjusted_all_in_count: number
+}
+
 export interface GtoRange {
   position: string
   stack_depth: string
@@ -472,6 +487,12 @@ export const api = {
 
   saveCoachGoal: (goal: string): Promise<string> =>
     invokeTauri('save_coach_goal_cmd', { goal }),
+
+  getChallenges: (): Promise<Challenge[]> =>
+    invokeTauri('list_challenges_cmd'),
+
+  createChallenge: (metric: ChallengeMetric, target: number, durationDays: number): Promise<number> =>
+    invokeTauri('create_challenge_cmd', { metric, target, durationDays }),
 
   getStats: (): Promise<SessionStats> =>
     invokeTauri('get_stats'),
