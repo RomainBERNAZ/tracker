@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BankrollSnapshot } from '../api'
-import { bankrollHistory, expressoExpectation, simulateBankroll } from './bankrollEvolution'
+import { bankrollHistory, expressoExpectation, parseSimulationBuyIn, simulateBankroll } from './bankrollEvolution'
 
 describe('bankroll history', () => {
   const account: BankrollSnapshot = {
@@ -26,29 +26,29 @@ describe('bankroll history', () => {
   })
 })
 
-describe('2 EUR bankroll model', () => {
+describe('Betclic standard bankroll model', () => {
   it('converts cEV to win probability and applies the prize multiplier only once', () => {
-    const flat = expressoExpectation(0)
+    const flat = expressoExpectation(0, 2)
     expect(flat.winProbability).toBeCloseTo(1 / 3)
     expect(flat.netPerGame).toBeCloseTo(2 * (2.79 / 3 - 1))
-    expect(expressoExpectation(50).netPerGame).toBeCloseTo(2 * ((550 / 1500) * 2.79 - 1))
-    expect(expressoExpectation(-500).netPerGame).toBe(-2)
-    for (const cev of [-501, 1001, NaN, Infinity]) expect(() => expressoExpectation(cev)).toThrow()
+    expect(expressoExpectation(50, 2).netPerGame).toBeCloseTo(2 * ((550 / 1500) * 2.79 - 1))
+    expect(expressoExpectation(-500, 2).netPerGame).toBe(-2)
+    for (const cev of [-501, 1001, NaN, Infinity]) expect(() => expressoExpectation(cev, 2)).toThrow()
   })
   it('starts all projections at the current balance, keeps the horizon and reproduces seeded draws', () => {
-    const result = simulateBankroll(100, { games: 123, cev: 50 }, 42)
+    const result = simulateBankroll(100, { games: 123, cev: 50, buyIn: 2 }, 42)
     const end = result.points[result.points.length - 1]
     expect(result.points[0]).toEqual({ games: 0, expected: 100, interval: [100, 100], trajectory: 100 })
     expect(end.games).toBe(123)
     expect(end.expected).toBeCloseTo(100 + 123 * result.netPerGame)
     expect(end).not.toHaveProperty('recent')
     expect(result.points.every((p) => p.interval[0] <= p.interval[1])).toBe(true)
-    expect(result).toEqual(simulateBankroll(100, { games: 123, cev: 50 }, 42))
-    const other = simulateBankroll(100, { games: 123, cev: 50 }, 43)
+    expect(result).toEqual(simulateBankroll(100, { games: 123, cev: 50, buyIn: 2 }, 42))
+    const other = simulateBankroll(100, { games: 123, cev: 50, buyIn: 2 }, 43)
     expect(result.points.map((p) => p.trajectory)).not.toEqual(other.points.map((p) => p.trajectory))
   })
   it('simulates all 250,000 tournaments without increasing the number of chart points or hiding negative balances', () => {
-    const result = simulateBankroll(10, { games: 250_000, cev: -500 }, 42)
+    const result = simulateBankroll(10, { games: 250_000, cev: -500, buyIn: 2 }, 42)
     expect(result.points.length).toBeLessThanOrEqual(101)
     expect(result.points[result.points.length - 1]).toEqual({
       games: 250_000, expected: -499_990, interval: [-499_990, -499_990], trajectory: -499_990,
@@ -56,7 +56,33 @@ describe('2 EUR bankroll model', () => {
   }, 20_000)
   it('rejects invalid horizons including the first volume above the cap', () => {
     for (const games of [0, -1, 250_001, 1.5, NaN]) {
-      expect(() => simulateBankroll(100, { games, cev: 50 }, 42)).toThrow()
+      expect(() => simulateBankroll(100, { games, cev: 50, buyIn: 2 }, 42)).toThrow()
+    }
+  })
+  it('scales the expectation, trajectory and interval with a fractional average buy-in', () => {
+    const baseline = simulateBankroll(100, { games: 123, cev: 50, buyIn: 2 }, 42)
+    const mixed = simulateBankroll(100, { games: 123, cev: 50, buyIn: 2.75 }, 42)
+    expect(mixed.netPerGame).toBeCloseTo(baseline.netPerGame * 2.75 / 2)
+    expect(mixed.winProbability).toBe(baseline.winProbability)
+    mixed.points.forEach((point, index) => {
+      const base = baseline.points[index]
+      expect(point.expected - 100).toBeCloseTo((base.expected - 100) * 2.75 / 2)
+      expect(point.trajectory - 100).toBeCloseTo((base.trajectory - 100) * 2.75 / 2)
+      point.interval.forEach((value, i) => expect(value - 100).toBeCloseTo((base.interval[i] - 100) * 2.75 / 2))
+    })
+  })
+  it('draws from the Betclic standard distribution rather than the Winamax distribution', () => {
+    const result = simulateBankroll(100, { games: 1, cev: 1000, buyIn: 2 }, 10)
+    expect(result.points[1].trajectory).toBe(104)
+  })
+  it('accepts decimal average buy-ins and rejects invalid or unsafe values', () => {
+    expect(parseSimulationBuyIn(' 2,375 ')).toBe(2.375)
+    expect(parseSimulationBuyIn('2.5')).toBe(2.5)
+    for (const value of ['', '0', '-1', '1e2', '1,2.3', 'Infinity']) {
+      expect(() => parseSimulationBuyIn(value)).toThrow()
+    }
+    for (const buyIn of [0, -1, NaN, Infinity, Number.MAX_VALUE]) {
+      expect(() => simulateBankroll(100, { games: 10, cev: 50, buyIn }, 42)).toThrow()
     }
   })
 })

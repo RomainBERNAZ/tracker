@@ -287,13 +287,15 @@ Les evenements sont espaces uniformement sur l'axe horizontal ; les dates sont
 affichees sur l'axe et au survol. Le dernier point correspond au solde global courant.
 
 La simulation part du solde courant et couvre de 1 a 250 000 tournois avec cEV
-parametrable. Le bilan recent reste un constat, pas une projection.
-La simulation utilise exclusivement le modele public Winamax 2 EUR
-deja present dans Summary, partage sans changer les calculs existants de Summary.
+et buy-in moyen parametrables (2 EUR par defaut, decimales acceptees). Le bilan recent reste un constat, pas une projection.
+Elle applique la grille publique Betclic Spin & Rush standard (0,20 a 100 EUR,
+multiplicateur maximal x1000) au buy-in moyen choisi. La grille differente
+de la limite 200 EUR n'est pas prise en compte. Les distributions et rakes reels
+peuvent varier selon la limite ou la room ; les calculs de Summary sont inchanges.
 Avec 500 jetons de depart et trois joueurs, la probabilite de victoire approchee
 est `(500 + cEV) / 1500` (cEV entre -500 et 1000).
-Le gain espere par tournoi vaut `2 * (probabilite * multiplicateur moyen - 1)` :
-le multiplicateur s'applique une seule fois au buy-in total de 2 EUR.
+Le gain espere par tournoi vaut `buy-in moyen * (probabilite * multiplicateur moyen - 1)` :
+le multiplicateur s'applique une seule fois au buy-in total choisi.
 Les couts sont deja inclus ; le rake n'est pas soustrait une seconde fois.
 
 500 parcours donnent une trajectoire exemple et les percentiles 5-95 % a chaque
@@ -304,7 +306,7 @@ automatiquement. Les jackpots rares peuvent manquer dans les tirages et placer
 l'esperance hors de la bande. Ce n'est ni un intervalle de confiance ni une
 garantie. Il n'y a pas d'arret faute de fonds ni de changement de limite :
 une valeur negative signifie un besoin de financement. Le filtre buy-in change
-l'analyse des tournois recents, pas la simulation 2 EUR ni l'historique global.
+l'analyse des tournois recents, pas le buy-in choisi pour la simulation ni l'historique global.
 
 Les regles initiales, modifiables dans la page, alertent strictement sous 150 buy-ins. Un shot exige par defaut 1 000 tournois complets au buy-in de reference, au moins 50 cEV/tournoi, des resultats recents en euros non negatifs a ce buy-in et 300 buy-ins de la limite visee. Le financement requis passe a 250 buy-ins lorsque le cEV atteint l'objectif + 25 (75 par defaut), avec le meme echantillon minimum. La limite visee doit etre renseignee et superieure a la reference. Un cEV negatif sur un echantillon suffisant incite a revoir la limite ; des pertes en euros seules ne declenchent pas une descente si la couverture et le cEV restent suffisants. Ces indications sont des heuristiques de gestion, pas une garantie de gains.
 

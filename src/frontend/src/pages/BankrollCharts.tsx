@@ -3,17 +3,19 @@ import type { FormEvent } from 'react'
 import { Area, CartesianGrid, ComposedChart, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { BankrollSnapshot } from '../api'
 import { createReviewState } from '../reviewState'
-import { bankrollHistory, isBankrollVolume, MAX_BANKROLL_GAMES } from './bankrollEvolution'
+import { bankrollHistory, isBankrollVolume, MAX_BANKROLL_GAMES, parseSimulationBuyIn } from './bankrollEvolution'
 import type { BankrollSimulationRequest, BankrollSimulationResponse } from './bankrollEvolution'
 
 const euro = (value: number) => value.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 })
 const tooltipStyle = { background: '#1a1d2e', border: '1px solid #555d73', color: '#fff' }
-const useScenario = createReviewState(() => ({ games: 1000, cev: 50, seed: 42 }))
+const useScenario = createReviewState(() => ({ games: 1000, cev: 50, buyIn: 2, seed: 42 }))
+const buyInEuro = (value: number) => value.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 20 })
 
 export default function BankrollCharts({ account }: { account: BankrollSnapshot }) {
   const [scenario, setScenario] = useScenario()
   const [games, setGames] = useState(String(scenario.games))
   const [cev, setCev] = useState(String(scenario.cev))
+  const [buyIn, setBuyIn] = useState(String(scenario.buyIn))
   const [error, setError] = useState<string | null>(null)
   const history = useMemo(() => {
     try { return { points: bankrollHistory(account), error: null } }
@@ -23,7 +25,13 @@ export default function BankrollCharts({ account }: { account: BankrollSnapshot 
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    const next = { games: Number(games), cev: Number(cev), seed: scenario.seed + 1 }
+    let parsedBuyIn: number
+    try { parsedBuyIn = parseSimulationBuyIn(buyIn) }
+    catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause))
+      return
+    }
+    const next = { games: Number(games), cev: Number(cev), buyIn: parsedBuyIn, seed: scenario.seed + 1 }
     if (!isBankrollVolume(next.games)
       || !Number.isFinite(next.cev) || next.cev < -500 || next.cev > 1000) {
       setError(`Saisissez 1 à ${MAX_BANKROLL_GAMES.toLocaleString('fr-FR')} tournois et un cEV entre -500 et 1 000.`)
@@ -65,7 +73,7 @@ export default function BankrollCharts({ account }: { account: BankrollSnapshot 
       </>}
     </section>
     <section className="summary-card" aria-labelledby="bankroll-projection-title">
-      <h3 id="bankroll-projection-title">Simulation de bankroll à 2 €</h3>
+      <h3 id="bankroll-projection-title">Simulation de bankroll</h3>
       <form onSubmit={submit}>
         <fieldset className="bankroll-fields">
           <label>Tournois à simuler (max. {MAX_BANKROLL_GAMES.toLocaleString('fr-FR')})
@@ -75,6 +83,10 @@ export default function BankrollCharts({ account }: { account: BankrollSnapshot 
           <label>cEV simulé / tournoi
             <input className="filter-input" type="number" min="-500" max="1000" step="any" required
               value={cev} onChange={(e) => setCev(e.target.value)} />
+          </label>
+          <label>Buy-in moyen simulé (€), rake inclus
+            <input className="filter-input" inputMode="decimal" required
+              value={buyIn} onChange={(e) => setBuyIn(e.target.value)} />
           </label>
           <button type="submit" className="btn-primary">Simuler / nouveau tirage</button>
         </fieldset>
@@ -116,7 +128,7 @@ function BankrollSimulation({ balance, scenario }: BankrollSimulationRequest) {
   return <>
     <p className="variance-description">
       Départ : solde actuel global. Scénario hypothétique : {scenario.games.toLocaleString('fr-FR')} tournois
-      à 2 € (coût total), cEV {scenario.cev} ; espérance {euro(simulation.netPerGame)} / tournoi.
+      à {buyInEuro(scenario.buyIn)} en moyenne (coût total), cEV {scenario.cev} ; espérance {euro(simulation.netPerGame)} / tournoi.
       Les gains et pertes récents ne sont pas extrapolés.
     </p>
     <div className="bankroll-chart" role="img" aria-label={`Simulation à ${scenario.games} tournois : espérance ${euro(last.expected)}, intervalle simulé de ${euro(last.interval[0])} à ${euro(last.interval[1])}`}>
@@ -143,10 +155,13 @@ function BankrollSimulation({ balance, scenario }: BankrollSimulationRequest) {
     <details>
       <summary>Hypothèses et limites du modèle</summary>
       <p className="variance-description">
-        Modèle public Winamax Expresso 2 € déjà utilisé dans Summary, non actualisé automatiquement.
+        Grille publique Betclic Spin &amp; Rush standard (×1 000 maximum, limites de 0,20 € à 100 €),
+        appliquée au buy-in moyen choisi, même s’il correspond à plusieurs limites.
+        La limite 200 € utilise une autre grille, non prise en compte ici. Les distributions et rakes réels
+        peuvent varier selon la limite ou la room ; le modèle n’est pas actualisé automatiquement.
         Trois joueurs, 500 jetons de départ chacun, probabilité de victoire approximée par (500 + cEV) / 1 500
         ({(simulation.winProbability * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %).
-        Le multiplicateur s’applique au buy-in de 2 €, sans multiplication supplémentaire par trois ni retrait du rake une seconde fois.
+        Le multiplicateur s’applique au buy-in moyen choisi, sans multiplication supplémentaire par trois ni retrait du rake une seconde fois.
         Simplification : l’intégralité du prizepool va au vainqueur, même pour les gros multiplicateurs normalement répartis.
         Ce n’est donc pas une prévision exacte des gains de la room.
       </p>

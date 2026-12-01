@@ -1,18 +1,6 @@
 import type { TournamentRow } from '../api'
-import { WINAMAX_2EUR_MULTIPLIER_MODEL } from './expressoModel'
+import { BETCLIC_200, BETCLIC_STANDARD, WINAMAX_2EUR_MULTIPLIER_MODEL } from './expressoModel'
 import { tournamentBuyIn } from './tournamentFilters'
-
-// https://www.betclic.fr/poker/scp-spin-and-rush, tickets per million.
-const BETCLIC_STANDARD = [
-  { mult: 1000, tickets: 5 }, { mult: 100, tickets: 100 }, { mult: 20, tickets: 500 },
-  { mult: 10, tickets: 5000 }, { mult: 5, tickets: 40000 }, { mult: 4, tickets: 130000 },
-  { mult: 3, tickets: 346210 }, { mult: 2, tickets: 478185 },
-]
-const BETCLIC_200 = [
-  { mult: 5000, tickets: 1 }, { mult: 500, tickets: 20 }, { mult: 50, tickets: 200 },
-  { mult: 10, tickets: 5000 }, { mult: 5, tickets: 40000 }, { mult: 4, tickets: 130000 },
-  { mult: 3, tickets: 345442 }, { mult: 2, tickets: 479337 },
-]
 
 function modelForTournament(tournament: TournamentRow) {
   const buyIn = tournamentBuyIn(tournament)
