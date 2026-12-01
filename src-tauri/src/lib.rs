@@ -377,6 +377,14 @@ pub mod commands {
 	}
 
 	#[tauri::command]
+	pub async fn get_player_stats(
+		state: tauri::State<'_, AppState>,
+	) -> Result<Vec<session_read_model::players::PlayerStats>, String> {
+		let conn = state.db.lock().map_err(|e| e.to_string())?;
+		session_read_model::players::get_player_stats(&conn).map_err(|e| e.to_string())
+	}
+
+	#[tauri::command]
 	pub async fn get_hands_for_tournament(
 		tournament_id: String,
 		state: tauri::State<'_, AppState>,
@@ -612,6 +620,7 @@ pub fn run() {
 			commands::import_tournament,
 			commands::import_folder,
 			commands::get_tournaments,
+			commands::get_player_stats,
 			commands::get_bankroll,
 			commands::initialize_bankroll,
 			commands::record_bankroll_movement,

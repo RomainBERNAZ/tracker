@@ -9,6 +9,7 @@ pub mod short_stack;
 pub mod hitting_board;
 pub mod final_hands;
 pub mod hand_reviews;
+pub mod players;
 
 fn json<T: DeserializeOwned>(row: &Row<'_>, index: usize) -> rusqlite::Result<T> {
     serde_json::from_str(&row.get::<_, String>(index)?).map_err(|error| {

@@ -41,6 +41,17 @@ export interface TournamentRow {
   sd_cev_sum: number
 }
 
+export interface PlayerStats {
+  player_name: string
+  game_count: number
+  hand_count: number
+  total_chips: number
+  chips_per_game: number
+  heads_up_hands: number
+  three_way_hands: number
+  last_seen: string
+}
+
 export type HolePair = readonly [string, string]
 export type ShortStackMatchup = readonly [HolePair, HolePair]
 
@@ -432,6 +443,9 @@ export const api = {
 
   getTournaments: (limit?: number, offset?: number): Promise<TournamentRow[]> =>
     invokeTauri('get_tournaments', { limit, offset }),
+
+  getPlayerStats: (): Promise<PlayerStats[]> =>
+    invokeTauri('get_player_stats'),
 
   getHandsForTournament: (tournamentId: string): Promise<HandRow[]> =>
     invokeTauri('get_hands_for_tournament', { tournamentId }),
