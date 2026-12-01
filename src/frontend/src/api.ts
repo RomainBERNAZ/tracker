@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import type { TournamentFlops } from './pages/hittingBoardStats'
+import type { FinalHand } from './pages/finalHandStats'
 
 function invokeTauri<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   const hasTauriRuntime =
@@ -482,6 +483,8 @@ export const api = {
     invokeTauri('get_short_stack_analysis'),
   getHittingBoard: (): Promise<TournamentFlops[]> =>
     invokeTauri('get_hitting_board'),
+  getFinalHands: (): Promise<FinalHand[]> =>
+    invokeTauri('get_final_hands'),
   getShortStackEquities: (matchups: readonly ShortStackMatchup[]): Promise<(number | null)[]> =>
     invokeTauri('get_short_stack_equities', { matchups }),
 

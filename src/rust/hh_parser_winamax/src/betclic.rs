@@ -602,6 +602,11 @@ impl HandBuilder {
             .collect();
 
         let hero_finish_position = self.finish_positions.get(&hero_name).copied();
+        let dealt_cards = self
+            .seats
+            .iter()
+            .filter_map(|seat| self.hole_cards.remove(&seat.player_name))
+            .collect();
         let hand = ParsedHand {
             hand_id,
             tournament_id: tournament_id.clone(),
@@ -631,6 +636,7 @@ impl HandBuilder {
                 .collect(),
             blinds: self.blinds,
             hero_cards: Some(hero_cards),
+            dealt_cards,
             streets: self.streets,
             showdown: self.showdown,
             summary: ParsedSummary {
@@ -1071,6 +1077,12 @@ mod tests {
         assert_eq!(first.small_blind, 50);
         assert_eq!(first.big_blind, 100);
         assert_eq!(first.hero_cards.as_ref().unwrap().card1, "As");
+        let dealt: Vec<_> = first
+            .dealt_cards
+            .iter()
+            .map(|c| (c.player_name.as_str(), c.card1.as_str(), c.card2.as_str()))
+            .collect();
+        assert_eq!(dealt, [("Villain", "Qc", "Qd"), ("Other", "Jh", "Js")]);
 
         let all_in = &parsed.hands[1];
         assert_eq!(all_in.summary.board, ["2c", "3d", "8h", "9s", "Kc"]);

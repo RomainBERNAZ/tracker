@@ -5,7 +5,7 @@ use serde::Serialize;
 use hh_ingest::{db, import_history_file_with_conn, ImportProgress, ImportResult, DEFAULT_HERO};
 use hh_ingest::bankroll::{self, BankrollSettings, BankrollSnapshot, MovementKind};
 use rusqlite::Connection;
-use session_read_model::{hitting_board, short_stack};
+use session_read_model::{final_hands, hitting_board, short_stack};
 use session_read_model::stacks::{get_stack_stats, StackStatsSnapshot};
 use session_read_model::hand_reviews::{
 	get_coach_goal, get_hand_review, list_hand_reviews, save_coach_goal, save_hand_review,
@@ -505,6 +505,14 @@ pub mod commands {
 	}
 
 	#[tauri::command]
+	pub async fn get_final_hands(
+		state: tauri::State<'_, AppState>,
+	) -> Result<Vec<final_hands::HandRow>, String> {
+		let conn = state.db.lock().map_err(|e| e.to_string())?;
+		final_hands::get_hands(&conn).map_err(|e| e.to_string())
+	}
+
+	#[tauri::command]
 	pub async fn get_short_stack_analysis(
 		state: tauri::State<'_, AppState>,
 	) -> Result<short_stack::Snapshot, String> {
@@ -624,6 +632,7 @@ pub fn run() {
 			commands::get_coach_stats_cmd,
 			commands::get_stack_stats_cmd,
 			commands::get_hitting_board,
+			commands::get_final_hands,
 			commands::get_short_stack_analysis,
 			commands::get_short_stack_equities,
 			commands::get_coach_blunders_cmd,

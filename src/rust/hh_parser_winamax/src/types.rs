@@ -27,6 +27,10 @@ pub struct ParsedHand {
     pub blinds: Vec<BlindAction>,
     /// Hole cards of the tracked player (from "Dealt to …" line)
     pub hero_cards: Option<HoleCards>,
+    /// Non-hero hole cards listed before any action (Betclic deals them in the
+    /// history, including players who fold). Empty when the room hides them.
+    #[serde(default)]
+    pub dealt_cards: Vec<HoleCards>,
     pub streets: Vec<ParsedStreet>,
     pub showdown: Option<ParsedShowdown>,
     pub summary: ParsedSummary,

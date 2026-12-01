@@ -36,6 +36,10 @@ pub fn open_memory() -> Result<Connection, rusqlite::Error> {
     Ok(conn)
 }
 
+/// Betclic files imported before this marker did not store opponents' dealt
+/// cards; the importer accepts them once more to backfill `dealt_hole_cards`.
+pub const DEALT_CARDS_MIGRATION: &str = "dealt_hole_cards_v1";
+
 fn ensure_schema_extensions(conn: &Connection) -> Result<(), rusqlite::Error> {
     // Existing databases may miss V0.2 columns; add them lazily.
     for alter in [
@@ -64,10 +68,23 @@ fn ensure_schema_extensions(conn: &Connection) -> Result<(), rusqlite::Error> {
             FOREIGN KEY (hand_id) REFERENCES hands(id),
             UNIQUE (hand_id, player_name)
         );
+        CREATE TABLE IF NOT EXISTS dealt_hole_cards (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            hand_id     TEXT    NOT NULL,
+            player_name TEXT    NOT NULL,
+            card1       TEXT    NOT NULL,
+            card2       TEXT    NOT NULL,
+            FOREIGN KEY (hand_id) REFERENCES hands(id),
+            UNIQUE (hand_id, player_name)
+        );
         CREATE TABLE IF NOT EXISTS app_migrations (
             migration TEXT PRIMARY KEY,
             applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
         );"#,
+    )?;
+    conn.execute(
+        "INSERT OR IGNORE INTO app_migrations (migration) VALUES (?1)",
+        params![DEALT_CARDS_MIGRATION],
     )?;
 
     Ok(())
@@ -298,6 +315,20 @@ pub fn upsert_tournament(
     Ok(())
 }
 
+fn insert_dealt_cards(conn: &Connection, hand: &ParsedHand) -> Result<(), rusqlite::Error> {
+    if hand.dealt_cards.is_empty() {
+        return Ok(());
+    }
+    let mut stmt = conn.prepare_cached(
+        r#"INSERT OR IGNORE INTO dealt_hole_cards (hand_id, player_name, card1, card2)
+           VALUES (?1,?2,?3,?4)"#,
+    )?;
+    for cards in &hand.dealt_cards {
+        stmt.execute(params![hand.hand_id, cards.player_name, cards.card1, cards.card2])?;
+    }
+    Ok(())
+}
+
 // ─── Hand + Ledger ────────────────────────────────────────────────────────────
 
 /// Returns `true` if the hand was inserted, `false` if it already existed.
@@ -315,6 +346,7 @@ pub fn insert_hand_with_ledger(
     };
 
     if exists {
+        insert_dealt_cards(conn, hand)?;
         return Ok(false);
     }
 
@@ -449,6 +481,8 @@ pub fn insert_hand_with_ledger(
         stmt.execute(params![hand.hand_id, hc.player_name, hc.card1, hc.card2])?;
     }
 
+    insert_dealt_cards(conn, hand)?;
+
     if let Some(showdown) = &hand.showdown {
         let mut stmt = conn.prepare_cached(
             r#"INSERT OR IGNORE INTO showdown_hole_cards (hand_id, player_name, card1, card2)
@@ -556,6 +590,7 @@ pub fn clear_all_imported_data(conn: &Connection) -> Result<ClearDataStats, rusq
         BEGIN;
         DELETE FROM invariant_checks;
         DELETE FROM showdown_hole_cards;
+        DELETE FROM dealt_hole_cards;
         DELETE FROM hole_cards;
         DELETE FROM hand_actions;
         DELETE FROM hand_players;

@@ -126,8 +126,13 @@ pub fn import_history_file_with_conn(
 
     let already: bool = tx
         .query_row(
-            "SELECT 1 FROM import_sessions WHERE hh_file_hash = ?1 AND status = 'completed'",
-            rusqlite::params![hash],
+            "SELECT 1 FROM import_sessions
+             WHERE hh_file_hash = ?1 AND status = 'completed'
+               AND NOT (
+                   summary_path IS NULL
+                   AND finished_at < (SELECT applied_at FROM app_migrations WHERE migration = ?2)
+               )",
+            rusqlite::params![hash, db::DEALT_CARDS_MIGRATION],
             |_| Ok(true),
         )
         .unwrap_or(false);
@@ -452,5 +457,46 @@ You finished in 2nd place
         let second =
             import_history_file_with_conn(file_path, None, &conn, DEFAULT_HERO, None).unwrap();
         assert_eq!(second.total_hands, 0);
+    }
+
+    #[test]
+    fn reimports_legacy_betclic_files_once_to_backfill_dealt_cards() {
+        let mut file = NamedTempFile::new().unwrap();
+        file.write_all(BETCLIC_HISTORY.as_bytes()).unwrap();
+        let path = file.path().to_str().unwrap();
+        let conn = db::open_memory().unwrap();
+        let dealt = |conn: &Connection| -> Vec<(String, String, String)> {
+            let mut stmt = conn
+                .prepare(
+                    "SELECT player_name, card1, card2 FROM dealt_hole_cards
+                     WHERE hand_id = 'HAND-001' ORDER BY player_name",
+                )
+                .unwrap();
+            let rows = stmt
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                .unwrap()
+                .collect::<Result<_, _>>()
+                .unwrap();
+            rows
+        };
+
+        import_history_file_with_conn(path, None, &conn, DEFAULT_HERO, None).unwrap();
+        let expected = vec![
+            ("Other".to_string(), "Jh".to_string(), "Js".to_string()),
+            ("Villain".to_string(), "Qc".to_string(), "Qd".to_string()),
+        ];
+        assert_eq!(dealt(&conn), expected);
+
+        conn.execute_batch(
+            "DELETE FROM dealt_hole_cards;
+             UPDATE import_sessions SET finished_at = '2000-01-01T00:00:00Z';",
+        )
+        .unwrap();
+        let backfill = import_history_file_with_conn(path, None, &conn, DEFAULT_HERO, None).unwrap();
+        assert_eq!((backfill.total_hands, backfill.inserted_hands), (3, 0));
+        assert_eq!(dealt(&conn), expected);
+
+        let again = import_history_file_with_conn(path, None, &conn, DEFAULT_HERO, None).unwrap();
+        assert_eq!(again.total_hands, 0);
     }
 }

@@ -108,6 +108,17 @@ CREATE TABLE IF NOT EXISTS showdown_hole_cards (
     UNIQUE (hand_id, player_name)
 );
 
+-- ── Dealt hole cards (non-hero cards listed by the room before any action) ─
+CREATE TABLE IF NOT EXISTS dealt_hole_cards (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    hand_id     TEXT    NOT NULL,
+    player_name TEXT    NOT NULL,
+    card1       TEXT    NOT NULL,
+    card2       TEXT    NOT NULL,
+    FOREIGN KEY (hand_id) REFERENCES hands(id),
+    UNIQUE (hand_id, player_name)
+);
+
 -- ── Invariant checks ───────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS invariant_checks (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,

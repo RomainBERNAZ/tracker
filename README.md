@@ -35,7 +35,7 @@ La CI de `master` execute aussi les tests frontend.
 
 ## Filtres des resultats
 
-- L'application s'ouvre sur Summary. Le menu latéral regroupe le suivi (Résumé, Tournois, Bankroll), la review (Mains à revoir), les analyses avancées et l'import. Advanced rassemble « Jeu short-stack », « Connexion au flop », « Confrontations » et « Ranges exploratoires ». Les anciennes adresses `/short-stack`, `/hitting-board` et `/gto` redirigent vers les pages correspondantes.
+- L'application s'ouvre sur Summary. Le menu latéral regroupe le suivi (Résumé, Tournois, Bankroll), la review (Mains à revoir), les analyses avancées et l'import. Advanced rassemble « Jeu short-stack », « Connexion au flop », « Combinaisons à la river », « Confrontations » et « Ranges exploratoires ». Les anciennes adresses `/short-stack`, `/hitting-board` et `/gto` redirigent vers les pages correspondantes.
 - Summary (Resume et Jetons) et Tournois : periode et buy-ins, combinables. Les montants proposes correspondent aux tournois importes, rake inclus. Les pastilles buy-in permettent de selectionner plusieurs limites simultanement ; "Tous" reinitialise la selection, et desactiver la derniere limite revient aussi a tous les buy-ins.
 - Coach : les buy-ins de Summary s'appliquent aussi aux statistiques, bilans et erreurs detectees ; sa periode reste definie par ses champs de dates dedies.
 - Le Coach affiche un bilan sans note globale, des fréquences préflop avec leurs dénominateurs, les statistiques par profondeur et format, ainsi que l'écart réalisé / Net EV sur les mêmes mains disposant d'une EV. Les données short-stack et flop servent de points d'entrée vers les analyses détaillées. Les spots call/push restent des pistes heuristiques à vérifier, pas des erreurs établies.
@@ -80,6 +80,37 @@ dix contextes (cinq types de pots × deux formats, Bonferroni).
 Une différence n'est testée qu'avec au moins
 50 flops, 30 tournois, 5 connexions et 5 non-connexions de chaque côté.
 Ce n'est pas une comparaison à un modèle théorique ni une preuve de malchance.
+
+## Combinaisons a la river (Advanced)
+
+L'onglet compare la frequence des categories de mains finales (carte haute,
+paire, deux paires, brelan, quinte, couleur, full, carre, quinte flush) de Hero
+et de ses adversaires sur le board complet, avec l'evaluateur `rs_poker` deja
+utilise pour l'EV. Il affiche les mains analysees, les mains exploitables et le
+taux de couverture de chaque camp, les frequences par categorie et les seuils
+« deux paires ou mieux », « brelan ou mieux » et « quinte ou mieux », l'ecart
+Hero − adversaires en points et les occurrences. Le filtre Tous / HU / 3-way
+compte les joueurs distribues ; les filtres de date et de buy-in s'appliquent.
+
+- Une main n'est evaluee que si son board de 5 cartes est connu : une main
+  terminee avant la river est exclue, sans run-out reconstitue.
+- Les cartes d'un joueur couche sont utilisees si l'historique les donne
+  (Betclic liste toutes les cartes distribuees, stockees dans `dealt_hole_cards`).
+  Un joueur aux cartes inconnues est exclu, jamais compte comme une main faible.
+- Ce que le board fait seul (paire, brelan, deux paires ou carre du board, quinte
+  ou couleur que les cartes privatives n'ameliorent pas) est classe « Board seul » :
+  la main reste au denominateur mais ne compte dans aucun seuil.
+- Les mains incoherentes (joueurs manquants, cartes invalides ou en double,
+  cartes distribuees et montrees differentes) sont exclues et comptees.
+- L'echantillon « Mains entierement distribuees » ne retient que les mains ou
+  les cartes de tous les joueurs sont connues independamment du jeu : c'est le
+  seul compare par un test (bilateral, variance par main, Bonferroni sur les trois
+  seuils, au moins 30 mains et 5 succes / 5 echecs par camp). « Toutes les cartes
+  connues » ajoute les cartes vues au showdown, biaisees vers les mains fortes.
+
+Les historiques Betclic deja importes avant cette version sont reimportes une
+fois automatiquement s'ils sont selectionnes de nouveau, pour completer les
+cartes distribuees sans dupliquer les mains.
 
 ## Jeu short-stack (Advanced)
 

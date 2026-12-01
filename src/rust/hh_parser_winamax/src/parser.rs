@@ -246,6 +246,7 @@ pub fn parse_hands<R: Read>(
                     seats: current.seats.clone(),
                     blinds: current.blinds.clone(),
                     hero_cards: current.hero_cards.clone(),
+                    dealt_cards: Vec::new(),
                     streets: current.streets.clone(),
                     showdown: current.showdown.clone(),
                     summary: ParsedSummary {
@@ -467,6 +468,7 @@ pub fn parse_hands<R: Read>(
             seats: current.seats.clone(),
             blinds: current.blinds.clone(),
             hero_cards: current.hero_cards.clone(),
+            dealt_cards: Vec::new(),
             streets: current.streets.clone(),
             showdown: current.showdown.clone(),
             summary: ParsedSummary {

@@ -122,10 +122,15 @@ export function compareConnection(current: readonly Cluster[], reference: readon
   const variance = a.variance == null || b.variance == null ? null : a.variance + b.variance
   if (delta == null || variance == null || variance <= 0) return { a, b, delta, adjustedP: null }
 
-  // Two-sided normal tail approximation and Bonferroni correction across all contexts.
-  const z = Math.abs(delta) / Math.sqrt(variance)
+  // Bonferroni correction across all contexts.
+  return { a, b, delta, adjustedP: Math.min(1, CONTEXTS.length * twoSidedP(delta / Math.sqrt(variance))) }
+}
+
+/** Two-sided p-value of a standard normal statistic (Abramowitz-Stegun tail approximation). */
+export function twoSidedP(statistic: number) {
+  const z = Math.abs(statistic)
   const t = 1 / (1 + 0.2316419 * z)
   const tail = Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI)
     * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))))
-  return { a, b, delta, adjustedP: Math.min(1, CONTEXTS.length * 2 * tail) }
+  return 2 * tail
 }
