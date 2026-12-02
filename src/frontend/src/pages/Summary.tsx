@@ -31,6 +31,7 @@ import SummaryStacks from './SummaryStacks'
 import SummaryAllIns from './SummaryAllIns'
 import { createReviewState } from '../reviewState'
 import { multiplierComparison, multiplierResults } from './multiplierComparison'
+import { isLowSample, LOW_SAMPLE_THRESHOLD } from './summaryPresentation'
 import {
   DEFAULT_FILTER, applyTournamentRange, calendarDayRange, computeFilteredStats, computeTournamentFinancialMetrics,
   endOfDay, formatDateInput, handsForTournaments, inferTablingCounts, parseDateInput, periodToRange,
@@ -918,9 +919,10 @@ const SummaryTablingTable = memo(({ rows, tournaments }: {
             <th scope="col">Taux horaire</th>
           </tr></thead>
           <tbody>
-            {rows.map((row) => <tr key={row.tableCount ?? 'unknown'}>
+            {rows.map((row) => <tr key={row.tableCount ?? 'unknown'} className={isLowSample(row.tournamentCount) ? 'summary-low-sample' : undefined}>
               <th scope="row">{row.tableCount ?? 'Indéterminé'}</th>
-              <td>{row.tournamentCount}</td>
+              <td>{row.tournamentCount}{isLowSample(row.tournamentCount) &&
+                <InfoTip text={`Échantillon faible (n < ${LOW_SAMPLE_THRESHOLD}) : résultats peu fiables`} />}</td>
               <td>{fmtCev(row.avgCev)}</td>
               <td className={tableResultClass(row.netEur)}>{fmtEur(row.netEur)}</td>
               <td className={tableResultClass(row.roiPct)}>{fmtPercent(row.roiPct)}</td>
@@ -959,9 +961,10 @@ const SummaryMultiplierResults = memo(({ rows }: {
             <th scope="col">Correction tapis</th>
           </tr></thead>
           <tbody>
-            {rows.map((row) => <tr key={row.mult}>
+            {rows.map((row) => <tr key={row.mult} className={isLowSample(row.totalTournaments) ? 'summary-low-sample' : undefined}>
               <th scope="row">×{row.mult.toLocaleString('fr-FR')}</th>
-              <td>{row.totalTournaments.toLocaleString('fr-FR')}</td>
+              <td>{row.totalTournaments.toLocaleString('fr-FR')}{isLowSample(row.totalTournaments) &&
+                <InfoTip text={`Échantillon faible (n < ${LOW_SAMPLE_THRESHOLD}) : résultats peu fiables`} />}</td>
               <td>{row.totalHands.toLocaleString('fr-FR')}</td>
               <td>{fmtCev(row.avgCev)}</td>
               <td className={tableResultClass(row.totalNetEur)}>{fmtEur(row.totalNetEur)}</td>

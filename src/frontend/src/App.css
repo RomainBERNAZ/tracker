@@ -1198,6 +1198,10 @@ tr:hover td {
   font-size: 13px;
 }
 
+.summary-low-sample td {
+  opacity: 0.6;
+}
+
 .summary-timing-warning {
   color: #f5c55f;
   font-size: 12px;
