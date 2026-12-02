@@ -19,6 +19,7 @@ import type {
 import { CumulativeChart } from '../components/CumulativeChart'
 import { endLabel } from '../components/EndLabel'
 import ChallengePanel from '../components/ChallengePanel'
+import { InfoTip } from '../components/InfoTip'
 import { filterChipHands, restrictPositionsToFormat, summarizeChips } from './summaryChips'
 import type { HeroPosition } from './summaryChips'
 import { TournamentFilters } from '../components/TournamentFilters'
@@ -1436,25 +1437,11 @@ export default memo(function Summary() {
         <div className="summary-overview">
           <div className="summary-card summary-gains-card">
             <h3>Gains (€)</h3>
-            <div className="stats-bar" style={{ marginBottom: 0 }}>
-              <div className="stat-card">
-                <div className="label">Tournois</div>
-                <div className="value">{filteredStats.totalTournaments}</div>
-              </div>
-              <div className="stat-card">
-                <div className="label">Mains</div>
-                <div className="value">{filteredStats.totalHands}</div>
-              </div>
+            <div className="summary-kpis">
               <div className="stat-card">
                 <div className="label">Net total</div>
                 <div className={`value ${filteredStats.totalNetEur >= 0 ? 'positive' : 'negative'}`}>
                   {fmtEur(filteredStats.totalNetEur)}
-                </div>
-              </div>
-              <div className="stat-card">
-                <div className="label">Moyenne / tournoi</div>
-                <div className={`value ${filteredStats.avgNetEurPerTournament >= 0 ? 'positive' : 'negative'}`}>
-                  {fmtEur(filteredStats.avgNetEurPerTournament)}
                 </div>
               </div>
               <div className="stat-card">
@@ -1464,19 +1451,24 @@ export default memo(function Summary() {
                 </div>
               </div>
               <div className="stat-card">
-                <div className="label">Taux horaire actif</div>
+                <div className="label">Taux horaire actif
+                  {financialMetrics.excludedTournamentCount > 0 && <InfoTip text={`Partiel : ${financialMetrics.timedTournamentCount}/${filteredStats.totalTournaments} tournois`} />}
+                </div>
                 <div className={`value ${resultClass(financialMetrics.hourlyRateEur)}`}>
                   {fmtHourlyRate(financialMetrics.hourlyRateEur)}
                 </div>
-                {financialMetrics.excludedTournamentCount > 0 && <small className="stack-sample">
-                  Partiel : {financialMetrics.timedTournamentCount}/{filteredStats.totalTournaments} tournois
-                </small>}
               </div>
-              <div className="stat-card">
+              <div className="stat-card summary-kpi-secondary">
+                <div className="label">Moyenne / tournoi</div>
+                <div className={`value ${filteredStats.avgNetEurPerTournament >= 0 ? 'positive' : 'negative'}`}>
+                  {fmtEur(filteredStats.avgNetEurPerTournament)}
+                </div>
+              </div>
+              <div className="stat-card summary-kpi-secondary">
                 <div className="label">Net ajusté des tapis (€)</div>
                 <AdjustedEuro value={filteredStats.adjustedNetEur} />
               </div>
-              <div className="stat-card">
+              <div className="stat-card summary-kpi-secondary">
                 <div className="label">Correction des tapis (€)</div>
                 <AdjustedEuro value={filteredStats.allInCorrection} />
               </div>

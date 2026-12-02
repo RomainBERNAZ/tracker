@@ -1136,17 +1136,24 @@ tr:hover td {
   gap: 12px;
 }
 
-.summary-gains-card .stats-bar {
-  gap: 6px;
+.summary-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .summary-gains-card .stat-card {
-  flex: 1 1 120px;
-  padding: 8px;
+  min-width: 0;
+  padding: 10px 12px;
 }
 
 .summary-gains-card .stat-card .value {
-  font-size: 17px;
+  font-size: 2rem;
+  line-height: 1.15;
+}
+
+.summary-gains-card .summary-kpi-secondary .value {
+  font-size: 18px;
 }
 
 .summary-overview-grid {
