@@ -29,7 +29,7 @@ import StartingHands from './StartingHands'
 import SummaryStacks from './SummaryStacks'
 import SummaryAllIns from './SummaryAllIns'
 import { createReviewState } from '../reviewState'
-import { multiplierComparison } from './multiplierComparison'
+import { multiplierComparison, multiplierResults } from './multiplierComparison'
 import {
   DEFAULT_FILTER, applyTournamentRange, calendarDayRange, computeFilteredStats, computeTournamentFinancialMetrics,
   endOfDay, formatDateInput, handsForTournaments, inferTablingCounts, parseDateInput, periodToRange,
@@ -856,7 +856,7 @@ const SummaryMultiplierChart = memo(({ sortedMultipliers }: {
 
   const showExpected = sortedMultipliers.some((row) => row.expectedCount != null)
   const count = new Intl.NumberFormat('fr-FR')
-  const expected = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  const expected = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 6 })
   const maximum = Math.max(1, ...sortedMultipliers.map((row) => Math.max(row.realCount, row.expectedCount ?? 0)))
 
   return (
@@ -922,6 +922,54 @@ const SummaryTablingTable = memo(({ rows, tournaments }: {
       </div>
     )}
   </div>
+))
+
+const SummaryMultiplierResults = memo(({ rows }: {
+  readonly rows: ReturnType<typeof multiplierResults>
+}) => (
+  <section className="summary-card summary-multiplier-results">
+    <h3>Résultats par multiplicateur</h3>
+    <p className="variance-description">
+      Mêmes filtres que le résumé. Le cEV est moyen par tournoi ; ROI et net ajusté suivent les mêmes règles que le global.
+      Le taux horaire utilise uniquement le temps actif des tournois du multiplicateur ; il est partiel si des durées manquent.
+    </p>
+    {rows.length === 0 ? <p className="variance-description">Aucune donnée.</p> : (
+      <div className="multiplier-table-wrap">
+        <table className="multiplier-table">
+          <thead><tr>
+            <th scope="col">Multi</th>
+            <th scope="col">Tournois</th>
+            <th scope="col">Mains</th>
+            <th scope="col">cEV / tournoi</th>
+            <th scope="col">Net</th>
+            <th scope="col">Net / tournoi</th>
+            <th scope="col">ROI réel</th>
+            <th scope="col">Taux horaire</th>
+            <th scope="col">Net ajusté</th>
+            <th scope="col">Correction tapis</th>
+          </tr></thead>
+          <tbody>
+            {rows.map((row) => <tr key={row.mult}>
+              <th scope="row">×{row.mult.toLocaleString('fr-FR')}</th>
+              <td>{row.totalTournaments.toLocaleString('fr-FR')}</td>
+              <td>{row.totalHands.toLocaleString('fr-FR')}</td>
+              <td className={resultClass(row.avgCev)}>{row.avgCev.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}</td>
+              <td className={resultClass(row.totalNetEur)}>{fmtEur(row.totalNetEur)}</td>
+              <td className={resultClass(row.avgNetEurPerTournament)}>{fmtEur(row.avgNetEurPerTournament)}</td>
+              <td className={resultClass(row.roiPct)}>{fmtPercent(row.roiPct)}</td>
+              <td className={resultClass(row.hourlyRateEur)}>{fmtHourlyRate(row.hourlyRateEur)}
+                {row.excludedTournamentCount > 0 && <small className="stack-sample">
+                  Partiel : {row.timedTournamentCount}/{row.totalTournaments} tournois
+                </small>}
+              </td>
+              <td className={resultClass(row.adjustedNetEur)}>{row.adjustedNetEur == null ? '—' : fmtEur(row.adjustedNetEur)}</td>
+              <td className={resultClass(row.allInCorrection)}>{row.allInCorrection == null ? '—' : fmtEur(row.allInCorrection)}</td>
+            </tr>)}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </section>
 ))
 
 type ChipsCurveKey = 'cev' | 'ev' | 'wsd' | 'sd'
@@ -1262,6 +1310,7 @@ export default memo(function Summary() {
     [filteredTimedTournaments, tablingCounts],
   )
   const multiplierStats = useMemo(() => multiplierComparison(filteredTournaments), [filteredTournaments])
+  const resultsByMultiplier = useMemo(() => multiplierResults(filteredTimedTournaments), [filteredTimedTournaments])
 
   const coachReview = useMemo(
     () => buildCoachReview(coachStats, coachTournaments, coachHands),
@@ -1448,6 +1497,8 @@ export default memo(function Summary() {
             </details>
           </div>
 
+          <SummaryMultiplierResults rows={resultsByMultiplier} />
+
           <div className="summary-overview-grid">
           <SummaryTablingTable rows={tablingStats} tournaments={filteredTimedTournaments} />
           <div className="summary-overview-distributions">
@@ -1464,6 +1515,7 @@ export default memo(function Summary() {
               <h3 id="summary-multipliers-title">Répartition des multiplicateurs</h3>
               {multiplierStats.unmodeled > 0 &&
                 <p className="variance-description">{multiplierStats.unmodeled} tournois sans modèle connu : seuls les résultats observés sont affichés.</p>}
+              <p className="variance-description">L’attendu est une moyenne théorique, pas une garantie de tirage.</p>
               <SummaryMultiplierChart sortedMultipliers={multiplierStats.rows} />
             </div>
           </div>

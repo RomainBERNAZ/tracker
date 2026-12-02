@@ -169,7 +169,11 @@ export default function ChallengePanel() {
   useEffect(() => {
     if (!modalOpen) return
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setModalOpen(false)
+      if (event.key === 'Escape') {
+        setModalOpen(false)
+        setFormOpen(false)
+        setFormError(null)
+      }
     }
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
@@ -218,29 +222,41 @@ export default function ChallengePanel() {
 
   return (
     <>
-      <section className="challenge-home-card" aria-label="Suivi des challenges">
-        <div className="challenge-home-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M5 21V4" />
-            <path d="M5 5h13l-3 4 3 4H5" />
-          </svg>
+      <section className="challenge-home" aria-label="Suivi des challenges">
+        <div className="challenge-home-grid">
+          <div className="challenge-home-card">
+            <div className="challenge-home-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 21V4" />
+                <path d="M5 5h13l-3 4 3 4H5" />
+              </svg>
+            </div>
+            <div className="challenge-home-copy">
+              <span className="challenge-eyebrow">CHALLENGES</span>
+              <strong aria-live="polite">
+                {loading && challenges.length === 0
+                  ? 'Chargement…'
+                  : loadError && challenges.length === 0
+                    ? 'Suivi indisponible'
+                    : `${activeChallenges.length} challenge${activeChallenges.length === 1 ? '' : 's'} en cours`}
+              </strong>
+              <p>Un objectif, une durée, deux repères de progression.</p>
+            </div>
+            <button type="button" className="btn-primary challenge-open-button" onClick={() => setModalOpen(true)}>
+              {activeChallenges.length > 0 || endedChallenges.length > 0 ? 'Gérer mes challenges' : 'Créer un challenge'}
+            </button>
+          </div>
+          {activeChallenges.map((challenge) => (
+            <ChallengeCard key={challenge.id} challenge={challenge} now={now} />
+          ))}
         </div>
-        <div className="challenge-home-copy">
-          <span className="challenge-eyebrow">CHALLENGES</span>
-          <strong aria-live="polite">
-            {loading && challenges.length === 0
-              ? 'Chargement…'
-              : `${activeChallenges.length} challenge${activeChallenges.length === 1 ? '' : 's'} en cours`}
-          </strong>
-          <p>
-            {activeChallenges.length > 0
-              ? 'Suis le temps écoulé et l’avancement de chaque objectif.'
-              : 'Choisis une durée et un objectif pour te donner un cap.'}
-          </p>
-        </div>
-        <button type="button" className="btn-primary challenge-open-button" onClick={() => setModalOpen(true)}>
-          {activeChallenges.length > 0 ? 'Voir mes challenges' : 'Créer un challenge'}
-        </button>
+        {loadError && <p className="challenge-form-error" role="alert">
+          Impossible d’actualiser les challenges : {loadError}{' '}
+          <button type="button" className="challenge-text-button" onClick={() => void refreshChallenges()}>Réessayer</button>
+        </p>}
+        {activeChallenges.some((challenge) => challenge.metric === 'ev_eur') && (
+          <p className="challenge-home-note">EV en € : net ajusté des tapis éligibles calculables, pas une EV globale.</p>
+        )}
       </section>
 
       {modalOpen && (
@@ -332,7 +348,7 @@ export default function ChallengePanel() {
                   <input
                     id="challenge-target"
                     type="number"
-                    min="0.01"
+                    min={metric === 'cev_cumulative' ? '1' : '0.01'}
                     step={metric === 'cev_cumulative' ? '1' : '0.01'}
                     required
                     value={target}
