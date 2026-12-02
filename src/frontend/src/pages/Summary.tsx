@@ -1332,7 +1332,7 @@ export default memo(function Summary() {
             <p>{activeTab === 'coach' ? coachStats.totalTournaments : filteredStats.totalTournaments} tournois · {activeTab === 'coach' ? coachStats.totalHands : filteredStats.totalHands} mains</p>
           </div>
         </div>
-        <TournamentFilters tournaments={tournaments} value={filter} onChange={setFilter} showPeriod={activeTab !== 'coach'} />
+        <TournamentFilters tournaments={tournaments} value={filter} onChange={setFilter} showPeriod={activeTab !== 'coach'} compact />
       </div>
 
       <ChallengePanel />

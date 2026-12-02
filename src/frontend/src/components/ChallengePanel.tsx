@@ -223,8 +223,8 @@ export default function ChallengePanel() {
   return (
     <>
       <section className="challenge-home" aria-label="Suivi des challenges">
-        <div className="challenge-home-grid">
-          <div className="challenge-home-card">
+        <div className="challenge-home-card">
+          <div className="challenge-home-heading">
             <div className="challenge-home-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M5 21V4" />
@@ -232,7 +232,6 @@ export default function ChallengePanel() {
               </svg>
             </div>
             <div className="challenge-home-copy">
-              <span className="challenge-eyebrow">CHALLENGES</span>
               <strong aria-live="polite">
                 {loading && challenges.length === 0
                   ? 'Chargement…'
@@ -240,15 +239,24 @@ export default function ChallengePanel() {
                     ? 'Suivi indisponible'
                     : `${activeChallenges.length} challenge${activeChallenges.length === 1 ? '' : 's'} en cours`}
               </strong>
-              <p>Un objectif, une durée, deux repères de progression.</p>
+              {activeChallenges.length > 0 && <span className="challenge-status">En cours</span>}
             </div>
-            <button type="button" className="btn-primary challenge-open-button" onClick={() => setModalOpen(true)}>
-              {activeChallenges.length > 0 || endedChallenges.length > 0 ? 'Gérer mes challenges' : 'Créer un challenge'}
-            </button>
           </div>
-          {activeChallenges.map((challenge) => (
-            <ChallengeCard key={challenge.id} challenge={challenge} now={now} />
-          ))}
+          <div className="challenge-home-progress">
+            {activeChallenges.map((challenge) => {
+              const progress = getChallengeProgress(challenge, now)
+              const metric = metricOptions.find((option) => option.value === challenge.metric)
+              return <div className="challenge-home-progress-pair" key={challenge.id}>
+                <ChallengeProgressBar
+                  label={`${metric?.label ?? challenge.metric} ${formatCurrentValue(challenge.current_value, challenge.metric)} / ${formatTarget(challenge.target, challenge.metric)}`}
+                  percent={progress.goalPercent} kind="goal" />
+                <ChallengeProgressBar label="Temps écoulé" percent={progress.timePercent} kind="time" />
+              </div>
+            })}
+          </div>
+          <button type="button" className="btn-ghost challenge-open-button" onClick={() => setModalOpen(true)}>
+            {activeChallenges.length > 0 || endedChallenges.length > 0 ? 'Gérer mes challenges' : 'Créer un challenge'}
+          </button>
         </div>
         {loadError && <p className="challenge-form-error" role="alert">
           Impossible d’actualiser les challenges : {loadError}{' '}

@@ -1,21 +1,14 @@
 .challenge-home {
-  margin: 0 0 24px;
-}
-
-.challenge-home-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  align-items: stretch;
-  gap: 12px;
+  margin: 0 0 16px;
 }
 
 .challenge-home-card {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
+  align-items: center;
+  gap: 16px;
   min-width: 0;
-  padding: 16px;
+  min-height: 64px;
+  padding: 8px 14px;
   background: linear-gradient(110deg, rgba(108, 99, 255, 0.14), rgba(26, 29, 39, 0.96) 62%);
   border: 1px solid rgba(108, 99, 255, 0.32);
   border-radius: 10px;
@@ -24,9 +17,9 @@
 .challenge-home-icon {
   display: grid;
   place-items: center;
-  flex: 0 0 42px;
-  width: 42px;
-  height: 42px;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
   color: #b7b2ff;
   background: rgba(108, 99, 255, 0.18);
   border-radius: 10px;
@@ -38,8 +31,39 @@
 }
 
 .challenge-home-copy {
+  min-width: 0;
+}
+
+.challenge-home-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.challenge-home-progress {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 16px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.challenge-home-progress-pair {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 0 400px;
+}
+
+.challenge-home-progress-pair .challenge-progress-row {
   flex: 1;
   min-width: 0;
+  margin: 0;
+}
+
+.challenge-home-progress-pair .challenge-progress-label {
+  gap: 6px;
 }
 
 .challenge-eyebrow {
@@ -52,28 +76,12 @@
 
 .challenge-home-copy strong {
   display: block;
-  margin-top: 2px;
   color: var(--text);
-  font-size: 16px;
-}
-
-.challenge-home-copy p {
-  margin-top: 2px;
-  color: var(--text-dim);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .challenge-open-button {
-  width: 100%;
-}
-
-.challenge-home-grid .challenge-item {
-  min-width: 0;
-}
-
-.challenge-home-grid .challenge-item-header,
-.challenge-home-grid .challenge-item-footer {
-  flex-wrap: wrap;
+  flex: 0 0 auto;
 }
 
 .challenge-home-note {
@@ -420,9 +428,11 @@
 
 @media (max-width: 680px) {
   .challenge-home-card {
-    padding: 15px;
+    flex-wrap: wrap;
+    padding: 12px;
   }
 
+  .challenge-home-progress { order: 3; flex-basis: 100%; }
   .challenge-modal-backdrop {
     align-items: flex-end;
     padding: 0;

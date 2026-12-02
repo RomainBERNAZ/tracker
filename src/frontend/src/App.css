@@ -291,9 +291,48 @@ tr:hover td {
 }
 
 .summary-page > .page-header .tournament-filters {
-  margin-top: 16px;
+  margin-top: 12px;
   margin-bottom: 0;
 }
+
+.tournament-filters-compact {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.tournament-filters-compact .filter-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.tournament-filters-compact .filter-group + .filter-group {
+  border-left: 1px solid var(--border);
+  padding-left: 14px;
+}
+
+.compact-filter-label {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.info-tip {
+  display: inline-block;
+  margin-left: 3px;
+  color: var(--text-dim);
+  font-size: 13px;
+  cursor: help;
+}
+
+.info-tip-warning { color: #f5c55f; }
 
 .filter-input,
 .filter-select {
