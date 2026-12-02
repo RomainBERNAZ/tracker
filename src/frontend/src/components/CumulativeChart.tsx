@@ -14,14 +14,10 @@ import type { TournamentRow } from '../api'
 import { cumulativeTournamentResults } from '../pages/tournamentFilters'
 import { endLabel } from './EndLabel'
 import { cumulativeChartTicks } from './cumulativeChartTicks'
+import { formatEuro, formatNumber } from './formatNumber'
 
 interface Props {
   readonly tournaments: TournamentRow[]
-}
-
-function fmtEur(n: number) {
-  const sign = n >= 0 ? '+' : ''
-  return `${sign}${n.toFixed(2)}€`
 }
 
 function CumulativeChartInner({ tournaments }: Props) {
@@ -41,15 +37,17 @@ function CumulativeChartInner({ tournaments }: Props) {
           <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
           <XAxis
             dataKey="label"
-            tick={{ fill: '#a9b0c8', fontSize: 11 }}
+            tick={{ fill: '#a9b0c8', fontSize: 12 }}
             tickLine={false}
             axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
             ticks={cumulativeChartTicks(tournaments.length)}
             interval={0}
+            tickFormatter={(value: string) => formatNumber(Number(value), 0)}
           />
           <YAxis
-            tickFormatter={fmtEur}
-            tick={{ fill: '#a9b0c8', fontSize: 11 }}
+            tickFormatter={(value: number) => formatEuro(value, 0)}
+            allowDecimals={false}
+            tick={{ fill: '#a9b0c8', fontSize: 12 }}
             tickLine={false}
             axisLine={false}
             width={72}
@@ -62,11 +60,12 @@ function CumulativeChartInner({ tournaments }: Props) {
               fontSize: 12,
             }}
             labelStyle={{ color: '#a9b0c8', marginBottom: 4 }}
+            labelFormatter={(label) => formatNumber(Number(label), 0)}
             formatter={(value, name) => {
               const numericValue = typeof value === 'number' ? value : Number(value ?? 0)
               const seriesName = String(name ?? '')
               return [
-                fmtEur(Number.isFinite(numericValue) ? numericValue : 0),
+                formatEuro(Number.isFinite(numericValue) ? numericValue : 0),
                 seriesName === 'net' ? 'Net réel' : 'Net ajusté des tapis',
               ]
             }}
@@ -91,9 +90,9 @@ function CumulativeChartInner({ tournaments }: Props) {
             isAnimationActive={false}
           />
           {last.adjusted != null && <ReferenceDot x={last.label} y={last.adjusted} r={2} fill="#38bdf8" stroke="none"
-            label={endLabel(fmtEur(last.adjusted), '#7dd3fc', last.adjusted >= last.net ? -8 : 8)} />}
+            label={endLabel(formatEuro(last.adjusted), '#7dd3fc', last.adjusted >= last.net ? -8 : 8)} />}
           <ReferenceDot x={last.label} y={last.net} r={2} fill="#6c63ff" stroke="none"
-            label={endLabel(fmtEur(last.net), '#a7a1ff', last.adjusted == null ? 0 : last.net > last.adjusted ? -8 : 8)} />
+            label={endLabel(formatEuro(last.net), '#a7a1ff', last.adjusted == null ? 0 : last.net > last.adjusted ? -8 : 8)} />
         </LineChart>
       </ResponsiveContainer>
     </div>

@@ -20,6 +20,7 @@ import { CumulativeChart } from '../components/CumulativeChart'
 import { endLabel } from '../components/EndLabel'
 import ChallengePanel from '../components/ChallengePanel'
 import { InfoTip } from '../components/InfoTip'
+import { formatEuro, formatHourlyRate, formatNumber, formatPercent } from '../components/formatNumber'
 import { filterChipHands, restrictPositionsToFormat, summarizeChips } from './summaryChips'
 import type { HeroPosition } from './summaryChips'
 import { TournamentFilters } from '../components/TournamentFilters'
@@ -49,20 +50,17 @@ const useCoachAction = createReviewState<'all' | 'call' | 'push'>(() => 'all')
 const useCoachSeverity = createReviewState<'all' | 'bad' | 'critical'>(() => 'all')
 
 function fmtEur(n: number) {
-  const sign = n >= 0 ? '+' : ''
-  return `${sign}${n.toFixed(2)}€`
+  return formatEuro(n)
 }
 
 function fmtPercent(n: number | null) {
   if (n == null) return '—'
-  const sign = n > 0 ? '+' : ''
-  return `${sign}${n.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
+  return formatPercent(n)
 }
 
 function fmtHourlyRate(n: number | null) {
   if (n == null) return '—'
-  const sign = n > 0 ? '+' : ''
-  return `${sign}${n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €/h`
+  return formatHourlyRate(n)
 }
 
 function resultClass(value: number | null) {
@@ -76,7 +74,7 @@ function tableResultClass(value: number | null) {
 }
 
 function fmtCev(value: number) {
-  return `${value > 0 ? '+' : ''}${value.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
+  return formatNumber(value, 1, true)
 }
 
 type FilteredStats = ReturnType<typeof computeFilteredStats>
@@ -207,7 +205,7 @@ const CoachReviewCard = memo(({
 
 function fmtPct(count: number, denominator: number) {
   if (denominator <= 0) return '—'
-  return `${(count * 100 / denominator).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`
+  return `${formatNumber(count * 100 / denominator, 1)}\u00a0%`
 }
 
 const CoachPreflopStatsCard = memo(({
@@ -834,7 +832,7 @@ const CoachTabPanel = memo(({
   )
 })
 
-const SummaryPositions = memo(({ wins, secondPlace, thirdPlace }: PositionsPieProps) => {
+export const SummaryPositions = memo(({ wins, secondPlace, thirdPlace }: PositionsPieProps) => {
   const data = [
     { name: '1er', value: wins, fill: '#10b981' },
     { name: '2e', value: secondPlace, fill: '#a9b0c8' },
@@ -846,19 +844,21 @@ const SummaryPositions = memo(({ wins, secondPlace, thirdPlace }: PositionsPiePr
   }
 
   return (
-    <div className="summary-position-chart" role="img" aria-label="Répartition des positions d'arrivée">
+    <div className="summary-position-chart" role="img" aria-label="Répartition des positions d'arrivée, repère théorique à 33,3 %">
+      <div className="summary-bar-legend"><span><i className="summary-expected-marker-legend" />Attendu 33,3&nbsp;%</span></div>
       {data.map((d) => <div className="summary-position-row" key={d.name}>
         <strong>{d.name}</strong>
         <div className="summary-bar-track">
           <div className="summary-bar" style={{ width: `${d.value * 100 / totalTournaments}%`, background: d.fill }} />
+          <i className="summary-expected-marker" style={{ left: `${100 / 3}%` }} />
         </div>
-        <span>{d.value.toLocaleString('fr-FR')} · {fmtPct(d.value, totalTournaments)}</span>
+        <span>{formatNumber(d.value, 0)} · {fmtPct(d.value, totalTournaments)}</span>
       </div>)}
     </div>
   )
 })
 
-const SummaryMultiplierChart = memo(({ sortedMultipliers }: {
+export const SummaryMultiplierChart = memo(({ sortedMultipliers }: {
   readonly sortedMultipliers: { mult: number; expectedCount: number | null; realCount: number }[]
 }) => {
   if (sortedMultipliers.length === 0) {
@@ -866,47 +866,38 @@ const SummaryMultiplierChart = memo(({ sortedMultipliers }: {
   }
 
   const showExpected = sortedMultipliers.some((row) => row.expectedCount != null)
-  const count = new Intl.NumberFormat('fr-FR')
-  const expected = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 6 })
   const maximum = Math.max(1, ...sortedMultipliers.map((row) => Math.max(row.realCount, row.expectedCount ?? 0)))
 
   return (
     <div className="summary-multiplier-chart" aria-labelledby="summary-multipliers-title">
       <div className="summary-bar-legend">
         <span><i className="summary-observed" />Observé</span>
-        {showExpected && <span><i className="summary-expected" />Attendu</span>}
-        {showExpected && <span>Observé / attendu (écart)</span>}
+        {showExpected && <span><i className="summary-expected-marker-legend" />Attendu</span>}
       </div>
       <div className="summary-multiplier-rows">
-        {sortedMultipliers.map((row) => <div className="summary-multiplier-row" key={row.mult}>
-          <strong>×{count.format(row.mult)}</strong>
-          <div className="summary-multiplier-bars">
-            <div className="summary-bar-track"><div className="summary-bar summary-observed" style={{ width: `${row.realCount * 100 / maximum}%` }} /></div>
-            {showExpected && <div className="summary-bar-track"><div className="summary-bar summary-expected" style={{ width: `${(row.expectedCount ?? 0) * 100 / maximum}%` }} /></div>}
+        {sortedMultipliers.map((row) => <div className={`summary-multiplier-row${row.realCount === 0 ? ' summary-multiplier-unobserved' : ''}`} key={row.mult}>
+          <strong>×{formatNumber(row.mult, 0)}</strong>
+          <div className="summary-bar-track">
+            <div className="summary-bar summary-observed" style={{ width: `${row.realCount * 100 / maximum}%` }} />
+            {row.expectedCount != null && <i className="summary-expected-marker" style={{ left: `${row.expectedCount * 100 / maximum}%` }} />}
           </div>
-          <span>{count.format(row.realCount)}{row.expectedCount != null &&
-            ` / ${expected.format(row.expectedCount)} (${row.realCount - row.expectedCount >= 0 ? '+' : ''}${expected.format(row.realCount - row.expectedCount)})`}</span>
+          <span tabIndex={row.expectedCount == null ? undefined : 0}
+            title={row.expectedCount == null ? undefined : `Attendu exact : ${row.expectedCount.toLocaleString('fr-FR', { maximumFractionDigits: 8 })}`}>
+            {formatNumber(row.realCount, 0)}{row.expectedCount != null &&
+              ` / ${formatNumber(row.expectedCount, 1)} (${formatNumber(row.realCount - row.expectedCount, 1, true)})`}
+          </span>
         </div>)}
       </div>
     </div>
   )
 })
 
-const SummaryTablingTable = memo(({ rows, tournaments }: {
+export const SummaryTablingTable = memo(({ rows, tournaments }: {
   readonly rows: ReturnType<typeof summarizeByTablingCount>
   readonly tournaments: readonly TournamentRow[]
 }) => (
   <div className="summary-card summary-tabling-card">
-    <h3>Résultats selon le nombre de tables</h3>
-    <p className="variance-description">
-      Nombre de tables le plus fréquent pendant le tournoi (égalité : nombre le plus élevé).
-      Les durées inconnues ne comptent pas dans le nombre de tables.
-    </p>
-    {rows.some((row) => row.tableCount == null) && <p className="summary-timing-warning">
-      Indéterminé : {tournaments.filter((t) => !Number.isFinite(Date.parse(t.started_at))).length} date(s) invalides ;
-      {' '}{tournaments.filter((t) => Number.isFinite(Date.parse(t.started_at)) && (!Number.isFinite(t.duration_secs) || t.duration_secs <= 0)).length} durée(s) nulles ou absentes.
-      Sur Betclic, la reconstitution nécessite deux mains horodatées distinctes.
-    </p>}
+    <h3>Résultats selon le nombre de tables <InfoTip text="Nombre de tables le plus fréquent pendant le tournoi (égalité : nombre le plus élevé). Les durées inconnues ne comptent pas dans le nombre de tables." /></h3>
     {rows.length === 0 ? <p className="variance-description">Aucune donnée.</p> : (
       <div className="multiplier-table-wrap">
         <table className="multiplier-table">
@@ -920,14 +911,16 @@ const SummaryTablingTable = memo(({ rows, tournaments }: {
           </tr></thead>
           <tbody>
             {rows.map((row) => <tr key={row.tableCount ?? 'unknown'} className={isLowSample(row.tournamentCount) ? 'summary-low-sample' : undefined}>
-              <th scope="row">{row.tableCount ?? 'Indéterminé'}</th>
-              <td>{row.tournamentCount}{isLowSample(row.tournamentCount) &&
+              <th scope="row"><span className="summary-row-badge">{row.tableCount ?? 'Indéterminé'}</span>
+                {row.tableCount == null && <InfoTip warning text={`Indéterminé : ${tournaments.filter((t) => !Number.isFinite(Date.parse(t.started_at))).length} date(s) invalides ; ${tournaments.filter((t) => Number.isFinite(Date.parse(t.started_at)) && (!Number.isFinite(t.duration_secs) || t.duration_secs <= 0)).length} durée(s) nulles ou absentes. Sur Betclic, la reconstitution nécessite deux mains horodatées distinctes.`} />}
+              </th>
+              <td>{formatNumber(row.tournamentCount, 0)}{isLowSample(row.tournamentCount) &&
                 <InfoTip text={`Échantillon faible (n < ${LOW_SAMPLE_THRESHOLD}) : résultats peu fiables`} />}</td>
               <td>{fmtCev(row.avgCev)}</td>
               <td className={tableResultClass(row.netEur)}>{fmtEur(row.netEur)}</td>
               <td className={tableResultClass(row.roiPct)}>{fmtPercent(row.roiPct)}</td>
               <td>{fmtHourlyRate(row.hourlyRateEur)}{row.excludedTournamentCount > 0 &&
-                <small className="stack-sample">{row.timedTournamentCount}/{row.tournamentCount} tournois</small>}</td>
+                <InfoTip text={`Partiel : ${formatNumber(row.timedTournamentCount, 0)}/${formatNumber(row.tournamentCount, 0)} tournois`} />}</td>
             </tr>)}
           </tbody>
         </table>
@@ -936,15 +929,11 @@ const SummaryTablingTable = memo(({ rows, tournaments }: {
   </div>
 ))
 
-const SummaryMultiplierResults = memo(({ rows }: {
+export const SummaryMultiplierResults = memo(({ rows }: {
   readonly rows: ReturnType<typeof multiplierResults>
 }) => (
   <section className="summary-card summary-multiplier-results">
-    <h3>Résultats par multiplicateur</h3>
-    <p className="variance-description">
-      Mêmes filtres que le résumé. Le cEV est moyen par tournoi ; ROI et net ajusté suivent les mêmes règles que le global.
-      Le taux horaire utilise uniquement le temps actif des tournois du multiplicateur ; il est partiel si des durées manquent.
-    </p>
+    <h3>Résultats par multiplicateur <InfoTip text="Mêmes filtres que le résumé. Le cEV est moyen par tournoi ; ROI et net ajusté suivent les mêmes règles que le global. Le taux horaire utilise uniquement le temps actif des tournois du multiplicateur ; il est partiel si des durées manquent." /></h3>
     {rows.length === 0 ? <p className="variance-description">Aucune donnée.</p> : (
       <div className="multiplier-table-wrap">
         <table className="multiplier-table">
@@ -962,18 +951,16 @@ const SummaryMultiplierResults = memo(({ rows }: {
           </tr></thead>
           <tbody>
             {rows.map((row) => <tr key={row.mult} className={isLowSample(row.totalTournaments) ? 'summary-low-sample' : undefined}>
-              <th scope="row">×{row.mult.toLocaleString('fr-FR')}</th>
-              <td>{row.totalTournaments.toLocaleString('fr-FR')}{isLowSample(row.totalTournaments) &&
+              <th scope="row"><span className="summary-row-badge">×{formatNumber(row.mult, 0)}</span></th>
+              <td>{formatNumber(row.totalTournaments, 0)}{isLowSample(row.totalTournaments) &&
                 <InfoTip text={`Échantillon faible (n < ${LOW_SAMPLE_THRESHOLD}) : résultats peu fiables`} />}</td>
-              <td>{row.totalHands.toLocaleString('fr-FR')}</td>
+              <td>{formatNumber(row.totalHands, 0)}</td>
               <td>{fmtCev(row.avgCev)}</td>
               <td className={tableResultClass(row.totalNetEur)}>{fmtEur(row.totalNetEur)}</td>
               <td>{fmtEur(row.avgNetEurPerTournament)}</td>
               <td className={tableResultClass(row.roiPct)}>{fmtPercent(row.roiPct)}</td>
               <td>{fmtHourlyRate(row.hourlyRateEur)}
-                {row.excludedTournamentCount > 0 && <small className="stack-sample">
-                  Partiel : {row.timedTournamentCount}/{row.totalTournaments} tournois
-                </small>}
+                {row.excludedTournamentCount > 0 && <InfoTip text={`Partiel : ${formatNumber(row.timedTournamentCount, 0)}/${formatNumber(row.totalTournaments, 0)} tournois`} />}
               </td>
               <td className={tableResultClass(row.adjustedNetEur)}>{row.adjustedNetEur == null ? '—' : fmtEur(row.adjustedNetEur)}</td>
               <td>{row.allInCorrection == null ? '—' : fmtEur(row.allInCorrection)}</td>
@@ -1341,8 +1328,8 @@ export default memo(function Summary() {
       <div className="page-header">
         <div className="summary-header-row">
           <div>
-            <h1>Session Summary</h1>
-            <p>{activeTab === 'coach' ? coachStats.totalTournaments : filteredStats.totalTournaments} tournois · {activeTab === 'coach' ? coachStats.totalHands : filteredStats.totalHands} mains</p>
+            <h1>Résumé de session</h1>
+            <p>{formatNumber(activeTab === 'coach' ? coachStats.totalTournaments : filteredStats.totalTournaments, 0)} tournois · {formatNumber(activeTab === 'coach' ? coachStats.totalHands : filteredStats.totalHands, 0)} mains</p>
           </div>
         </div>
         <TournamentFilters tournaments={tournaments} value={filter} onChange={setFilter} showPeriod={activeTab !== 'coach'} compact />
@@ -1365,7 +1352,7 @@ export default memo(function Summary() {
             fontWeight: activeTab === 'summary' ? '600' : '400',
           }}
         >
-          Résumé
+          Vue d'ensemble
         </button>
         <button
           onClick={() => setActiveTab('chips')}

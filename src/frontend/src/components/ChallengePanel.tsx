@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { api } from '../api'
 import type { Challenge, ChallengeMetric } from '../api'
 import { getChallengeProgress } from './challengeProgress'
+import { formatEuro, formatNumber } from './formatNumber'
 import './ChallengePanel.css'
 
 const metricOptions: { value: ChallengeMetric; label: string; description: string }[] = [
@@ -29,24 +30,22 @@ function errorMessage(error: unknown): string {
 function formatPercent(value: number | null): string {
   return value == null
     ? '—'
-    : `${value.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`
+    : `${formatNumber(value, 1)}\u00a0%`
 }
 
 function formatCurrentValue(value: number | null, metric: ChallengeMetric): string {
   if (value == null) return '—'
   if (metric === 'cev_cumulative') {
-    const sign = value > 0 ? '+' : ''
-    return `${sign}${value.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} jetons`
+    return `${formatNumber(value, 0, true)} jetons`
   }
-  const sign = value > 0 ? '+' : ''
-  return `${sign}${value.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
+  return formatEuro(value)
 }
 
 function formatTarget(target: number, metric: ChallengeMetric): string {
   if (metric === 'cev_cumulative') {
-    return `${target.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} jetons`
+    return `${formatNumber(target, 0)} jetons`
   }
-  return `${target.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
+  return formatEuro(target, 2, false)
 }
 
 function formatDate(value: string): string {
