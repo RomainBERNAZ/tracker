@@ -84,6 +84,29 @@ function ChallengeProgressBar({
   )
 }
 
+export function ChallengeHomeProgress({ challenges, now }: {
+  readonly challenges: readonly Challenge[]
+  readonly now: number
+}) {
+  return <div className="challenge-home-progress">
+    {challenges.map((challenge) => {
+      const progress = getChallengeProgress(challenge, now)
+      const metric = metricOptions.find((option) => option.value === challenge.metric)
+      return <article className="challenge-home-progress-pair" key={challenge.id}
+        aria-label={`Challenge : ${metric?.label ?? challenge.metric}`}>
+        <div className="challenge-home-progress-title">
+          <strong>{metric?.label ?? challenge.metric}</strong>
+          <span>{formatCurrentValue(challenge.current_value, challenge.metric)} / {formatTarget(challenge.target, challenge.metric)}</span>
+        </div>
+        <div className="challenge-home-progress-bars">
+          <ChallengeProgressBar label="Objectif" percent={progress.goalPercent} kind="goal" />
+          <ChallengeProgressBar label="Temps écoulé" percent={progress.timePercent} kind="time" />
+        </div>
+      </article>
+    })}
+  </div>
+}
+
 function ChallengeCard({ challenge, now }: { readonly challenge: Challenge; readonly now: number }) {
   const progress = getChallengeProgress(challenge, now)
   const metric = metricOptions.find((option) => option.value === challenge.metric)
@@ -241,18 +264,7 @@ export default function ChallengePanel() {
               {activeChallenges.length > 0 && <span className="challenge-status">En cours</span>}
             </div>
           </div>
-          <div className="challenge-home-progress">
-            {activeChallenges.map((challenge) => {
-              const progress = getChallengeProgress(challenge, now)
-              const metric = metricOptions.find((option) => option.value === challenge.metric)
-              return <div className="challenge-home-progress-pair" key={challenge.id}>
-                <ChallengeProgressBar
-                  label={`${metric?.label ?? challenge.metric} ${formatCurrentValue(challenge.current_value, challenge.metric)} / ${formatTarget(challenge.target, challenge.metric)}`}
-                  percent={progress.goalPercent} kind="goal" />
-                <ChallengeProgressBar label="Temps écoulé" percent={progress.timePercent} kind="time" />
-              </div>
-            })}
-          </div>
+          <ChallengeHomeProgress challenges={activeChallenges} now={now} />
           <button type="button" className="btn-ghost challenge-open-button" onClick={() => setModalOpen(true)}>
             {activeChallenges.length > 0 || endedChallenges.length > 0 ? 'Gérer mes challenges' : 'Créer un challenge'}
           </button>

@@ -1158,6 +1158,14 @@ tr:hover td {
   flex: 1;
 }
 
+.summary-chips-tab {
+  gap: 24px;
+}
+
+.summary-chips-tab > .stats-bar {
+  margin-bottom: 0;
+}
+
 .summary-chips-card .summary-card-header {
   flex-wrap: wrap;
   gap: 8px;
@@ -1203,8 +1211,8 @@ tr:hover td {
 
 .summary-overview-grid {
   display: grid;
-  grid-template-columns: minmax(650px, 1fr) minmax(0, 1fr);
-  grid-template-areas: "tables distributions";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "tables" "distributions";
   gap: 12px;
 }
 
@@ -1245,9 +1253,18 @@ tr:hover td {
   overflow: visible;
 }
 
-.summary-tabling-card .multiplier-table,
 .summary-multiplier-results .multiplier-table {
   table-layout: fixed;
+}
+
+.summary-tabling-card .multiplier-table {
+  table-layout: auto;
+}
+
+.summary-tabling-card .multiplier-table th:first-child,
+.summary-tabling-card .summary-row-badge {
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .summary-tabling-card .multiplier-table th,
@@ -1324,21 +1341,39 @@ tr:hover td {
   margin: 6px 0;
 }
 
-.summary-position-chart,
-.summary-multiplier-rows {
+.summary-position-chart {
   display: grid;
-  align-content: start;
-  gap: 12px;
+  flex: 1;
+  grid-template-rows: auto repeat(3, minmax(100px, 1fr));
+  gap: 10px;
 }
 
-.summary-position-row,
-.summary-multiplier-row {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
+.summary-position-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
+}
+
+.summary-position-heading {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.summary-position-heading strong {
+  font-size: 16px;
+}
+
+.summary-position-row .summary-bar-track {
+  height: 16px;
 }
 
 .summary-bar-track {
@@ -1362,11 +1397,8 @@ tr:hover td {
   transform: translateX(-50%);
 }
 
-.summary-position-chart { gap: 16px; }
-
 .summary-multiplier-unobserved {
-  opacity: 0.6;
-  color: #fff;
+  background: rgba(255, 255, 255, 0.025);
 }
 
 .summary-multiplier-chart {
@@ -1375,7 +1407,37 @@ tr:hover td {
   gap: 12px;
 }
 
-.summary-multiplier-row .summary-bar-track {
+.summary-multiplier-table {
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-multiplier-table th,
+.summary-multiplier-table td {
+  padding: 9px 6px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.summary-multiplier-table th:first-child {
+  text-align: left;
+}
+
+.summary-multiplier-table tbody th,
+.summary-multiplier-table tbody td {
+  font-size: 14px;
+}
+
+.summary-multiplier-table tbody th {
+  color: var(--text);
+}
+
+.summary-multiplier-table th:nth-child(2),
+.summary-multiplier-table td:nth-child(2) {
+  width: 100%;
+  min-width: 48px;
+}
+
+.summary-multiplier-table .summary-bar-track {
   height: 8px;
 }
 
@@ -1403,11 +1465,9 @@ tr:hover td {
   vertical-align: middle;
 }
 
-@media (max-width: 1650px) {
-  .summary-overview-grid {
-    grid-template-columns: 1fr;
-    grid-template-areas: "tables" "distributions";
-    grid-template-rows: auto;
+@media (max-width: 1100px) {
+  .summary-overview-distributions {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

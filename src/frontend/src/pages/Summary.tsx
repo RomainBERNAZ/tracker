@@ -844,15 +844,17 @@ export const SummaryPositions = memo(({ wins, secondPlace, thirdPlace }: Positio
   }
 
   return (
-    <div className="summary-position-chart" role="img" aria-label="Répartition des positions d'arrivée, repère théorique à 33,3 %">
+    <div className="summary-position-chart" role="group" aria-label="Répartition des positions d'arrivée, repère théorique à 33,3 %">
       <div className="summary-bar-legend"><span><i className="summary-expected-marker-legend" />Attendu 33,3&nbsp;%</span></div>
       {data.map((d) => <div className="summary-position-row" key={d.name}>
-        <strong>{d.name}</strong>
+        <div className="summary-position-heading">
+          <strong>{d.name}</strong>
+          <span>{formatNumber(d.value, 0)} tournoi{d.value === 1 ? '' : 's'} · {fmtPct(d.value, totalTournaments)}</span>
+        </div>
         <div className="summary-bar-track">
           <div className="summary-bar" style={{ width: `${d.value * 100 / totalTournaments}%`, background: d.fill }} />
           <i className="summary-expected-marker" style={{ left: `${100 / 3}%` }} />
         </div>
-        <span>{formatNumber(d.value, 0)} · {fmtPct(d.value, totalTournaments)}</span>
       </div>)}
     </div>
   )
@@ -872,22 +874,37 @@ export const SummaryMultiplierChart = memo(({ sortedMultipliers }: {
     <div className="summary-multiplier-chart" aria-labelledby="summary-multipliers-title">
       <div className="summary-bar-legend">
         <span><i className="summary-observed" />Observé</span>
-        {showExpected && <span><i className="summary-expected-marker-legend" />Attendu</span>}
+        {showExpected && <><span><i className="summary-expected-marker-legend" />Attendu</span><span>Écart = observé − attendu</span></>}
       </div>
-      <div className="summary-multiplier-rows">
-        {sortedMultipliers.map((row) => <div className={`summary-multiplier-row${row.realCount === 0 ? ' summary-multiplier-unobserved' : ''}`} key={row.mult}>
-          <strong>×{formatNumber(row.mult, 0)}</strong>
-          <div className="summary-bar-track">
-            <div className="summary-bar summary-observed" style={{ width: `${row.realCount * 100 / maximum}%` }} />
-            {row.expectedCount != null && <i className="summary-expected-marker" style={{ left: `${row.expectedCount * 100 / maximum}%` }} />}
-          </div>
-          <span tabIndex={row.expectedCount == null ? undefined : 0}
-            title={row.expectedCount == null ? undefined : `Attendu exact : ${row.expectedCount.toLocaleString('fr-FR', { maximumFractionDigits: 8 })}`}>
-            {formatNumber(row.realCount, 0)}{row.expectedCount != null &&
-              ` / ${formatNumber(row.expectedCount, 1)} (${formatNumber(row.realCount - row.expectedCount, 1, true)})`}
-          </span>
-        </div>)}
-      </div>
+      <table className="summary-multiplier-table">
+        <thead><tr>
+          <th scope="col">Multi</th>
+          <th scope="col" aria-label="Comparaison graphique"></th>
+          <th scope="col">Observé</th>
+          {showExpected && <><th scope="col">Attendu</th><th scope="col">Écart</th></>}
+        </tr></thead>
+        <tbody>
+          {sortedMultipliers.map((row) => {
+            const delta = row.expectedCount == null ? null : row.realCount - row.expectedCount
+            const deltaClass = delta == null || Math.abs(delta) < 0.05 ? '' : delta > 0 ? ' positive' : ' negative'
+            return <tr className={row.realCount === 0 ? 'summary-multiplier-unobserved' : undefined} key={row.mult}>
+              <th scope="row">×{formatNumber(row.mult, 0)}</th>
+              <td><div className="summary-bar-track" aria-hidden="true">
+                <div className="summary-bar summary-observed" style={{ width: `${row.realCount * 100 / maximum}%` }} />
+                {row.expectedCount != null && <i className="summary-expected-marker" style={{ left: `${row.expectedCount * 100 / maximum}%` }} />}
+              </div></td>
+              <td>{formatNumber(row.realCount, 0)}</td>
+              {showExpected && <>
+                <td>{row.expectedCount == null ? '—' : <span tabIndex={0}
+                  title={`Attendu exact : ${row.expectedCount.toLocaleString('fr-FR', { maximumFractionDigits: 8 })}`}>
+                  {formatNumber(row.expectedCount, 1)}
+                </span>}</td>
+                <td className={`summary-multiplier-delta${deltaClass}`}>{delta == null ? '—' : formatNumber(delta, 1, true)}</td>
+              </>}
+            </tr>
+          })}
+        </tbody>
+      </table>
     </div>
   )
 })
@@ -1095,7 +1112,7 @@ export const SummaryChipsTab = memo(({ filteredHands, filteredTournaments }: {
           {selectedHands.length} / {tournamentHands.length} mains retenues. Dénominateur du cEV après les filtres de période, de buy-in et de multiplicateur : {selectedTournaments.length} tournoi{selectedTournaments.length === 1 ? '' : 's'}.
         </p>}
       </div>
-      <div className="stats-bar" style={{ marginBottom: 16 }}>
+      <div className="stats-bar">
         <div className="stat-card">
           <div className="label">Net (chips)</div>
           <div className={`value ${chipStats.netChips >= 0 ? 'positive' : 'negative'}`}>
