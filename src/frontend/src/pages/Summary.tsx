@@ -1498,6 +1498,18 @@ export default memo(function Summary() {
             </details>
           </div>
 
+          <div className="summary-card summary-euro-card">
+            <div className="summary-card-header">
+              <h3>Évolution cumulative</h3>
+              <div className="chart-legend">
+                <span className="chart-legend-item chart-legend-net">Net réel</span>
+                {filteredStats.adjustedNetEur != null &&
+                  <span className="chart-legend-item chart-legend-ev">Net ajusté des tapis</span>}
+              </div>
+            </div>
+            <CumulativeChart tournaments={filteredTournaments} />
+          </div>
+
           <SummaryMultiplierResults rows={resultsByMultiplier} />
 
           <div className="summary-overview-grid">
@@ -1521,19 +1533,6 @@ export default memo(function Summary() {
             </div>
           </div>
 
-          <div className="summary-card summary-euro-card">
-            <div className="summary-card-header">
-              <h3>Évolution cumulative</h3>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                <div className="chart-legend">
-                  <span className="chart-legend-item chart-legend-net">Net réel</span>
-                  {filteredStats.adjustedNetEur != null &&
-                    <span className="chart-legend-item chart-legend-ev">Net ajusté des tapis</span>}
-                </div>
-              </div>
-            </div>
-            <CumulativeChart tournaments={filteredTournaments} />
-          </div>
           </div>
         </div>
       )}

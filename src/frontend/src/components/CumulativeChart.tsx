@@ -13,6 +13,7 @@ import {
 import type { TournamentRow } from '../api'
 import { cumulativeTournamentResults } from '../pages/tournamentFilters'
 import { endLabel } from './EndLabel'
+import { cumulativeChartTicks } from './cumulativeChartTicks'
 
 interface Props {
   readonly tournaments: TournamentRow[]
@@ -43,7 +44,8 @@ function CumulativeChartInner({ tournaments }: Props) {
             tick={{ fill: '#a9b0c8', fontSize: 11 }}
             tickLine={false}
             axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
-            interval="preserveStartEnd"
+            ticks={cumulativeChartTicks(tournaments.length)}
+            interval={0}
           />
           <YAxis
             tickFormatter={fmtEur}
@@ -73,7 +75,7 @@ function CumulativeChartInner({ tournaments }: Props) {
           <ReferenceLine y={0} stroke="rgba(255,255,255,0.15)" strokeDasharray="4 4" />
           {hasAdjustment && <Line
             dataKey="adjusted"
-            stroke="#7f89b8"
+            stroke="#38bdf8"
             strokeWidth={1.5}
             dot={false}
             strokeDasharray="6 3"
@@ -88,8 +90,8 @@ function CumulativeChartInner({ tournaments }: Props) {
             name="net"
             isAnimationActive={false}
           />
-          {last.adjusted != null && <ReferenceDot x={last.label} y={last.adjusted} r={2} fill="#7f89b8" stroke="none"
-            label={endLabel(fmtEur(last.adjusted), '#aeb8ee', last.adjusted >= last.net ? -8 : 8)} />}
+          {last.adjusted != null && <ReferenceDot x={last.label} y={last.adjusted} r={2} fill="#38bdf8" stroke="none"
+            label={endLabel(fmtEur(last.adjusted), '#7dd3fc', last.adjusted >= last.net ? -8 : 8)} />}
           <ReferenceDot x={last.label} y={last.net} r={2} fill="#6c63ff" stroke="none"
             label={endLabel(fmtEur(last.net), '#a7a1ff', last.adjusted == null ? 0 : last.net > last.adjusted ? -8 : 8)} />
         </LineChart>
