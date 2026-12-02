@@ -69,6 +69,15 @@ function resultClass(value: number | null) {
   return value >= 0 ? 'positive' : 'negative'
 }
 
+function tableResultClass(value: number | null) {
+  if (value == null || value === 0) return ''
+  return value > 0 ? 'positive' : 'negative'
+}
+
+function fmtCev(value: number) {
+  return `${value > 0 ? '+' : ''}${value.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
+}
+
 type FilteredStats = ReturnType<typeof computeFilteredStats>
 
 function computeEmpiricalLuck(deltaSamples: number[]): { zScore: number; sigmaTotal: number; delta: number } | null {
@@ -912,9 +921,9 @@ const SummaryTablingTable = memo(({ rows, tournaments }: {
             {rows.map((row) => <tr key={row.tableCount ?? 'unknown'}>
               <th scope="row">{row.tableCount ?? 'Indéterminé'}</th>
               <td>{row.tournamentCount}</td>
-              <td className={resultClass(row.avgCev)}>{row.avgCev.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}</td>
-              <td className={row.netEur >= 0 ? 'positive' : 'negative'}>{fmtEur(row.netEur)}</td>
-              <td>{fmtPercent(row.roiPct)}</td>
+              <td>{fmtCev(row.avgCev)}</td>
+              <td className={tableResultClass(row.netEur)}>{fmtEur(row.netEur)}</td>
+              <td className={tableResultClass(row.roiPct)}>{fmtPercent(row.roiPct)}</td>
               <td>{fmtHourlyRate(row.hourlyRateEur)}{row.excludedTournamentCount > 0 &&
                 <small className="stack-sample">{row.timedTournamentCount}/{row.tournamentCount} tournois</small>}</td>
             </tr>)}
@@ -954,17 +963,17 @@ const SummaryMultiplierResults = memo(({ rows }: {
               <th scope="row">×{row.mult.toLocaleString('fr-FR')}</th>
               <td>{row.totalTournaments.toLocaleString('fr-FR')}</td>
               <td>{row.totalHands.toLocaleString('fr-FR')}</td>
-              <td className={resultClass(row.avgCev)}>{row.avgCev.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}</td>
-              <td className={resultClass(row.totalNetEur)}>{fmtEur(row.totalNetEur)}</td>
-              <td className={resultClass(row.avgNetEurPerTournament)}>{fmtEur(row.avgNetEurPerTournament)}</td>
-              <td className={resultClass(row.roiPct)}>{fmtPercent(row.roiPct)}</td>
-              <td className={resultClass(row.hourlyRateEur)}>{fmtHourlyRate(row.hourlyRateEur)}
+              <td>{fmtCev(row.avgCev)}</td>
+              <td className={tableResultClass(row.totalNetEur)}>{fmtEur(row.totalNetEur)}</td>
+              <td>{fmtEur(row.avgNetEurPerTournament)}</td>
+              <td className={tableResultClass(row.roiPct)}>{fmtPercent(row.roiPct)}</td>
+              <td>{fmtHourlyRate(row.hourlyRateEur)}
                 {row.excludedTournamentCount > 0 && <small className="stack-sample">
                   Partiel : {row.timedTournamentCount}/{row.totalTournaments} tournois
                 </small>}
               </td>
-              <td className={resultClass(row.adjustedNetEur)}>{row.adjustedNetEur == null ? '—' : fmtEur(row.adjustedNetEur)}</td>
-              <td className={resultClass(row.allInCorrection)}>{row.allInCorrection == null ? '—' : fmtEur(row.allInCorrection)}</td>
+              <td className={tableResultClass(row.adjustedNetEur)}>{row.adjustedNetEur == null ? '—' : fmtEur(row.adjustedNetEur)}</td>
+              <td>{row.allInCorrection == null ? '—' : fmtEur(row.allInCorrection)}</td>
             </tr>)}
           </tbody>
         </table>
