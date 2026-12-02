@@ -1,7 +1,16 @@
-import type { HandChipPoint } from '../api'
+import type { HandChipPoint, TournamentRow } from '../api'
 import type { StackFormat } from './stackAnalysis'
 
 export type HeroPosition = HandChipPoint['hero_position']
+
+export function filterChipTournaments(
+  tournaments: readonly TournamentRow[],
+  multipliers: readonly number[],
+) {
+  return multipliers.length === 0
+    ? tournaments
+    : tournaments.filter((tournament) => multipliers.includes(tournament.multiplier))
+}
 
 export function positionsForFormat(format: StackFormat): readonly HeroPosition[] {
   return format === '2' ? ['BTN', 'BB'] : ['BTN', 'SB', 'BB']

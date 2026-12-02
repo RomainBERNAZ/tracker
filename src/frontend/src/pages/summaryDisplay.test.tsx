@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { TournamentRow } from '../api'
-import { SummaryMultiplierChart, SummaryMultiplierResults, SummaryPositions, SummaryTablingTable } from './Summary'
+import { SummaryChipsTab, SummaryMultiplierChart, SummaryMultiplierResults, SummaryPositions, SummaryTablingTable } from './Summary'
 import { multiplierComparison, multiplierResults } from './multiplierComparison'
 import { summarizeByTablingCount } from './tournamentFilters'
 
@@ -16,6 +16,16 @@ function tournament(id: number, multiplier: number): TournamentRow {
 }
 
 describe('summary display', () => {
+  it('offers sorted multiplier filters in Jetons with all tournaments selected by default', () => {
+    const html = renderToStaticMarkup(<SummaryChipsTab filteredHands={[]}
+      filteredTournaments={[tournament(1, 10), tournament(2, 2), tournament(3, 10)]} />)
+
+    expect(html).toContain('<legend>Multiplicateur</legend>')
+    expect(html).toContain('aria-pressed="true">Tous</button>')
+    expect(html.match(/aria-pressed="false">×/g)).toHaveLength(2)
+    expect(html.indexOf('>×2</button>')).toBeLessThan(html.indexOf('>×10</button>'))
+  })
+
   it('distinguishes low samples and colors only the selected financial columns', () => {
     const tournaments = [
       ...Array.from({ length: 36 }, (_, i) => tournament(i, 5)),
@@ -29,9 +39,9 @@ describe('summary display', () => {
     expect(large?.[1]).toBeUndefined()
     expect(small?.[1]).toBe('summary-low-sample')
     expect(small?.[2]).toContain('Échantillon faible')
-    expect(small?.[2]).toContain('<td>+123,0</td>')
+    expect(small?.[2]).toContain('<td data-label="cEV / tournoi">+123,0</td>')
     expect(small?.[2]).toContain('class="negative">−7,00')
-    expect(small?.[2]).toContain('<td>+3,50')
+    expect(small?.[2]).toContain('<td data-label="Correction tapis">+3,50')
     expect(small?.[2]).not.toContain('stack-sample')
   })
 

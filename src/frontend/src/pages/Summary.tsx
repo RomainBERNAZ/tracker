@@ -21,7 +21,7 @@ import { endLabel } from '../components/EndLabel'
 import ChallengePanel from '../components/ChallengePanel'
 import { InfoTip } from '../components/InfoTip'
 import { formatEuro, formatHourlyRate, formatNumber, formatPercent } from '../components/formatNumber'
-import { filterChipHands, restrictPositionsToFormat, summarizeChips } from './summaryChips'
+import { filterChipHands, filterChipTournaments, restrictPositionsToFormat, summarizeChips } from './summaryChips'
 import type { HeroPosition } from './summaryChips'
 import { TournamentFilters } from '../components/TournamentFilters'
 import { HandFormatFilter, HeroPositionFilter, HeroStackFilter } from './StackHandFilters'
@@ -952,18 +952,18 @@ export const SummaryMultiplierResults = memo(({ rows }: {
           <tbody>
             {rows.map((row) => <tr key={row.mult} className={isLowSample(row.totalTournaments) ? 'summary-low-sample' : undefined}>
               <th scope="row"><span className="summary-row-badge">×{formatNumber(row.mult, 0)}</span></th>
-              <td>{formatNumber(row.totalTournaments, 0)}{isLowSample(row.totalTournaments) &&
+              <td data-label="Tournois">{formatNumber(row.totalTournaments, 0)}{isLowSample(row.totalTournaments) &&
                 <InfoTip text={`Échantillon faible (n < ${LOW_SAMPLE_THRESHOLD}) : résultats peu fiables`} />}</td>
-              <td>{formatNumber(row.totalHands, 0)}</td>
-              <td>{fmtCev(row.avgCev)}</td>
-              <td className={tableResultClass(row.totalNetEur)}>{fmtEur(row.totalNetEur)}</td>
-              <td>{fmtEur(row.avgNetEurPerTournament)}</td>
-              <td className={tableResultClass(row.roiPct)}>{fmtPercent(row.roiPct)}</td>
-              <td>{fmtHourlyRate(row.hourlyRateEur)}
+              <td data-label="Mains">{formatNumber(row.totalHands, 0)}</td>
+              <td data-label="cEV / tournoi">{fmtCev(row.avgCev)}</td>
+              <td data-label="Net" className={tableResultClass(row.totalNetEur)}>{fmtEur(row.totalNetEur)}</td>
+              <td data-label="Net / tournoi">{fmtEur(row.avgNetEurPerTournament)}</td>
+              <td data-label="ROI réel" className={tableResultClass(row.roiPct)}>{fmtPercent(row.roiPct)}</td>
+              <td data-label="Taux horaire">{fmtHourlyRate(row.hourlyRateEur)}
                 {row.excludedTournamentCount > 0 && <InfoTip text={`Partiel : ${formatNumber(row.timedTournamentCount, 0)}/${formatNumber(row.totalTournaments, 0)} tournois`} />}
               </td>
-              <td className={tableResultClass(row.adjustedNetEur)}>{row.adjustedNetEur == null ? '—' : fmtEur(row.adjustedNetEur)}</td>
-              <td>{row.allInCorrection == null ? '—' : fmtEur(row.allInCorrection)}</td>
+              <td data-label="Net ajusté" className={tableResultClass(row.adjustedNetEur)}>{row.adjustedNetEur == null ? '—' : fmtEur(row.adjustedNetEur)}</td>
+              <td data-label="Correction tapis">{row.allInCorrection == null ? '—' : fmtEur(row.allInCorrection)}</td>
             </tr>)}
           </tbody>
         </table>
@@ -985,23 +985,37 @@ const useChipCurves = createReviewState<Set<ChipsCurveKey>>(() => new Set(['cev'
 const useChipFormat = createReviewState<StackFormat>(() => 'all')
 const useChipBuckets = createReviewState<readonly number[]>(() => [])
 const useChipPositions = createReviewState<readonly HeroPosition[]>(() => [])
+const useChipMultipliers = createReviewState<readonly number[]>(() => [])
 
-const SummaryChipsTab = memo(({ filteredHands, filteredTournamentCount }: {
+export const SummaryChipsTab = memo(({ filteredHands, filteredTournaments }: {
   readonly filteredHands: HandChipPoint[]
-  readonly filteredTournamentCount: number
+  readonly filteredTournaments: TournamentRow[]
 }) => {
   const [activeCurves, setActiveCurves] = useChipCurves()
   const [format, setFormat] = useChipFormat()
   const [buckets, setBuckets] = useChipBuckets()
   const [positions, setPositions] = useChipPositions()
+  const [multipliers, setMultipliers] = useChipMultipliers()
+  const availableMultipliers = useMemo(
+    () => [...new Set([...filteredTournaments.map((tournament) => tournament.multiplier), ...multipliers])].sort((a, b) => a - b),
+    [filteredTournaments, multipliers],
+  )
+  const selectedTournaments = useMemo(
+    () => filterChipTournaments(filteredTournaments, multipliers),
+    [filteredTournaments, multipliers],
+  )
+  const tournamentHands = useMemo(
+    () => handsForTournaments(filteredHands, selectedTournaments),
+    [filteredHands, selectedTournaments],
+  )
   const selectedHands = useMemo(
-    () => filterChipHands(filteredHands, format, buckets, positions),
-    [filteredHands, format, buckets, positions],
+    () => filterChipHands(tournamentHands, format, buckets, positions),
+    [tournamentHands, format, buckets, positions],
   )
   const hasHandFilter = format !== 'all' || buckets.length > 0 || positions.length > 0
   const chipStats = useMemo(
-    () => summarizeChips(selectedHands, filteredTournamentCount),
-    [selectedHands, filteredTournamentCount],
+    () => summarizeChips(selectedHands, selectedTournaments.length),
+    [selectedHands, selectedTournaments.length],
   )
 
   const chipsLuck = useMemo(() => {
@@ -1051,6 +1065,22 @@ const SummaryChipsTab = memo(({ filteredHands, filteredTournamentCount }: {
     <div className="summary-chips-tab">
       <div className="summary-card">
         <div className="filter-groups">
+          <fieldset className="filter-group">
+            <legend>Multiplicateur</legend>
+            <p className="filter-group-hint">Plusieurs multiplicateurs possibles · Tous = aucune restriction</p>
+            <div className="period-pill-bar">
+              <button type="button" className={`period-pill${multipliers.length === 0 ? ' period-pill-active' : ''}`}
+                aria-pressed={multipliers.length === 0} onClick={() => setMultipliers([])}>Tous</button>
+              {availableMultipliers.map((multiplier) =>
+                <button key={multiplier} type="button"
+                  className={`period-pill${multipliers.includes(multiplier) ? ' period-pill-active' : ''}`}
+                  aria-pressed={multipliers.includes(multiplier)}
+                  onClick={() => setMultipliers((current) => current.includes(multiplier)
+                    ? current.filter((selected) => selected !== multiplier) : [...current, multiplier])}>
+                  ×{formatNumber(multiplier, 0)}
+                </button>)}
+            </div>
+          </fieldset>
           <HandFormatFilter format={format} onChange={(nextFormat) => {
             setFormat(nextFormat)
             setPositions((current) => restrictPositionsToFormat(current, nextFormat))
@@ -1061,8 +1091,8 @@ const SummaryChipsTab = memo(({ filteredHands, filteredTournamentCount }: {
             onToggle={(position) => setPositions((current) => current.includes(position)
               ? current.filter((selected) => selected !== position) : [...current, position])} />
         </div>
-        {hasHandFilter && <p className="filter-group-hint" aria-live="polite">
-          {selectedHands.length} / {filteredHands.length} mains retenues. Dénominateur du cEV après les filtres de période et de buy-in : {filteredTournamentCount} tournoi{filteredTournamentCount === 1 ? '' : 's'}.
+        {(hasHandFilter || multipliers.length > 0) && <p className="filter-group-hint" aria-live="polite">
+          {selectedHands.length} / {tournamentHands.length} mains retenues. Dénominateur du cEV après les filtres de période, de buy-in et de multiplicateur : {selectedTournaments.length} tournoi{selectedTournaments.length === 1 ? '' : 's'}.
         </p>}
       </div>
       <div className="stats-bar" style={{ marginBottom: 16 }}>
@@ -1531,7 +1561,7 @@ export default memo(function Summary() {
       {activeTab === 'chips' && (
         <SummaryChipsTab
           filteredHands={filteredHands}
-          filteredTournamentCount={filteredStats.totalTournaments}
+          filteredTournaments={filteredTournaments}
         />
       )}
 

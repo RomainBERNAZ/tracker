@@ -363,7 +363,7 @@ tr:hover td {
   visibility: visible;
 }
 
-.tournament-filters-compact .period-pill { padding: 4px 10px; }
+.tournament-filters-compact .period-pill { padding: 7px 14px; }
 .tournament-filters-compact .summary-custom-dates { margin-top: 0; }
 .tournament-filters-compact .summary-custom-dates label { display: flex; align-items: center; }
 
@@ -1240,6 +1240,65 @@ tr:hover td {
   font-size: 13px;
 }
 
+.summary-tabling-card .multiplier-table-wrap,
+.summary-multiplier-results .multiplier-table-wrap {
+  overflow: visible;
+}
+
+.summary-tabling-card .multiplier-table,
+.summary-multiplier-results .multiplier-table {
+  table-layout: fixed;
+}
+
+.summary-tabling-card .multiplier-table th,
+.summary-tabling-card .multiplier-table td,
+.summary-multiplier-results .multiplier-table th,
+.summary-multiplier-results .multiplier-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.summary-multiplier-results {
+  container: summary-multiplier-results / inline-size;
+}
+
+@container summary-multiplier-results (max-width: 1050px) {
+  .summary-multiplier-results .multiplier-table,
+  .summary-multiplier-results .multiplier-table tbody {
+    display: block;
+  }
+
+  .summary-multiplier-results .multiplier-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .summary-multiplier-results .multiplier-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+    padding: 8px 0;
+  }
+
+  .summary-multiplier-results .multiplier-table tbody th {
+    grid-column: 1 / -1;
+  }
+
+  .summary-multiplier-results .multiplier-table tbody td {
+    text-align: left;
+  }
+
+  .summary-multiplier-results .multiplier-table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--text-dim);
+    font-size: 12px;
+  }
+}
+
 .summary-low-sample td {
   opacity: 0.6;
   color: #fff;
@@ -1344,7 +1403,7 @@ tr:hover td {
   vertical-align: middle;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1650px) {
   .summary-overview-grid {
     grid-template-columns: 1fr;
     grid-template-areas: "tables" "distributions";

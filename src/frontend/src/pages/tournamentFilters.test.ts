@@ -5,7 +5,7 @@ import {
   formatDateInput, handsForTournaments, inferTablingCounts, periodToRange, summarizeByTablingCount,
   recoverBetclicDurations,
 } from './tournamentFilters'
-import { summarizeChips } from './summaryChips'
+import { filterChipHands, filterChipTournaments, summarizeChips } from './summaryChips'
 
 function tournament(id: string, buyIn: number, startedAt: string, ev: number): TournamentRow {
   return {
@@ -49,6 +49,36 @@ describe('tournament filters', () => {
     tournament('B', 2, '2026-11-15T12:00:00', 100),
     tournament('C', 0.5, '2026-11-16T00:01:00', -20),
   ]
+
+  it('combines the Jetons multiplier selection with tournament and hand filters', () => {
+    const history = [
+      { ...tournament('A', 2, '2026-11-15T12:00:00', 0), multiplier: 2 },
+      { ...tournament('B', 2, '2026-11-15T13:00:00', 0), multiplier: 5 },
+      { ...tournament('C', 2, '2026-11-15T14:00:00', 0), multiplier: 5 },
+      { ...tournament('D', 5, '2026-11-15T15:00:00', 0), multiplier: 5 },
+    ]
+    const hands: HandChipPoint[] = [
+      { tournament_id: 'A', hero_cards: null, big_blind: 20, timestamp: '2026-11-15T12:00:00',
+        hero_position: 'BTN', realized_cev: 10, net_ev: 20, has_showdown: false,
+        player_count: 2, hero_starting_stack: 500, hero_stack_bucket: 0 },
+      { tournament_id: 'B', hero_cards: null, big_blind: 20, timestamp: '2026-11-15T13:00:00',
+        hero_position: 'BB', realized_cev: 40, net_ev: 60, has_showdown: true,
+        player_count: 2, hero_starting_stack: 500, hero_stack_bucket: 0 },
+      { tournament_id: 'D', hero_cards: null, big_blind: 20, timestamp: '2026-11-15T15:00:00',
+        hero_position: 'BTN', realized_cev: 100, net_ev: 100, has_showdown: false,
+        player_count: 3, hero_starting_stack: 500, hero_stack_bucket: 0 },
+    ]
+    const scoped = applyTournamentRange(history, null, null, [2])
+    const selected = filterChipTournaments(scoped, [5])
+    const selectedHands = handsForTournaments(hands, selected)
+    expect(selected.map((t) => t.id)).toEqual(['B', 'C'])
+    expect(selectedHands.map((h) => h.tournament_id)).toEqual(['B'])
+    expect(summarizeChips(selectedHands, selected.length).avgCevPerGame).toBe(30)
+    expect(summarizeChips(filterChipHands(selectedHands, '3', [], []), selected.length).avgCevPerGame).toBe(0)
+    expect(filterChipTournaments(scoped, [2, 5])).toEqual(scoped)
+    expect(filterChipTournaments(scoped, [])).toEqual(scoped)
+    expect(filterChipTournaments(scoped, [10])).toEqual([])
+  })
 
   it('adds only eligible corrections to the real result, using the same basis for totals and curve', () => {
     const early = { ...tours[1], net_eur: -2, all_in_correction_eur: 3, adjusted_all_in_count: 1, calculated_all_in_count: 1 }

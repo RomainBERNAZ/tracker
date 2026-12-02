@@ -4,11 +4,12 @@
 
 .challenge-home-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
   min-width: 0;
-  min-height: 64px;
-  padding: 8px 14px;
+  min-height: 80px;
+  padding: 14px 18px;
   background: linear-gradient(110deg, rgba(108, 99, 255, 0.14), rgba(26, 29, 39, 0.96) 62%);
   border: 1px solid rgba(108, 99, 255, 0.32);
   border-radius: 10px;
@@ -43,17 +44,18 @@
 
 .challenge-home-progress {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 420px;
+  flex-wrap: wrap;
   gap: 16px;
   min-width: 0;
-  overflow-x: auto;
 }
 
 .challenge-home-progress-pair {
   display: flex;
   align-items: center;
   gap: 12px;
-  flex: 1 0 400px;
+  flex: 1 1 400px;
+  min-width: min(400px, 100%);
 }
 
 .challenge-home-progress-pair .challenge-progress-row {
