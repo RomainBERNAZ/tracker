@@ -52,3 +52,7 @@ src/tauri/target/
 # OS
 .DS_Store
 Thumbs.db
+
+# Windows NTFS alternate data streams copied into WSL (invalid paths on Windows)
+*:Zone.Identifier
+*.*:*-*-*-*-*
